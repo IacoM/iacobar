@@ -42,6 +42,8 @@ gets the version number and the date.
   saved while the bar runs and always put back, also by `--restore`.
 
 ### Changed
+- README: Iacobar is on the Microsoft Store; install instructions for both
+  the Store and GitHub versions.
 - Floating bar: when it is tucked away, a slim coloured line at the bottom of
   the screen replaces the large "show the bar" button. Click it or scroll up on
   it to bring the bar back.

@@ -78,23 +78,32 @@ language, or you pick one in the bar settings).
 
 ## Install
 
-Download the latest `Iacobar_x.y.z_x64-setup.exe` from the
-[Releases](https://github.com/IacoM/iacobar/releases) page and run it.
-It installs for the current user only (no administrator rights) and starts with
-Windows by default (you can turn this off in the settings).
+Two ways, same app (install one of them, not both):
 
-> **Windows may warn that the app is not recognised.** The installer is not
-> code-signed yet, so SmartScreen shows "Windows protected your PC": choose
-> *More info → Run anyway*. On PCs with Smart App Control turned on, unsigned
-> apps cannot run at all.
+- **Microsoft Store:** [get Iacobar from the Microsoft Store](https://apps.microsoft.com/detail/9P14XFCK20KN).
+  The Store installs it, keeps it updated (a new version reaches the Store a
+  few days after GitHub, once Microsoft has reviewed it) and uninstalls it.
+  No security warnings: the Store version is signed by Microsoft.
+- **GitHub:** download the latest `Iacobar_x.y.z_x64-setup.exe` from the
+  [Releases](https://github.com/IacoM/iacobar/releases) page and run it.
 
-From version 0.2.0 on, Iacobar updates itself: when a new release is out a dot
-appears on the Start button, and *Start → bar settings → Updates → Update now*
-downloads it, installs it and restarts the bar. Version 0.1.0 has no updater:
-if you have it, install 0.2.0 by hand once.
+Both install for the current user only (no administrator rights) and start
+with Windows by default (you can turn this off in the settings).
 
-Uninstalling from *Settings → Apps* gives the Windows taskbar back and removes
-the autostart entry.
+> **The GitHub installer: Windows may warn that the app is not recognised.**
+> It is not code-signed yet, so SmartScreen shows "Windows protected your PC":
+> choose *More info → Run anyway*. On PCs with Smart App Control turned on,
+> unsigned apps cannot run at all: use the Microsoft Store version.
+
+The GitHub version updates itself from version 0.2.0 on: when a new release is
+out a dot appears on the Start button, and *Start → bar settings → Updates →
+Update now* downloads it, installs it and restarts the bar. Version 0.1.0 has
+no updater: if you have it, install a newer version by hand once.
+
+Uninstalling the GitHub version from *Settings → Apps* gives the Windows
+taskbar back and removes the autostart entry. Before uninstalling the Store
+version, quit the bar (*Start → bar settings → Quit and restore the Windows
+taskbar*).
 
 ### Getting the Windows taskbar back
 
