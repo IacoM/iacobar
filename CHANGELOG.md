@@ -9,6 +9,8 @@ gets the version number and the date.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
 ### Added
 - **English interface.** Every text of the bar, the panels and the settings is
   available in Italian and English. New *Language* setting in the bar settings:
@@ -60,6 +62,7 @@ gets the version number and the date.
 
 First public release.
 
-[Unreleased]: https://github.com/IacoM/iacobar/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/IacoM/iacobar/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/IacoM/iacobar/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/IacoM/iacobar/compare/0.1.0...v0.2.0
 [0.1.0]: https://github.com/IacoM/iacobar/releases/tag/0.1.0

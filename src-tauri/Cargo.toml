@@ -1,6 +1,6 @@
 [package]
 name = "iacobar"
-version = "0.2.0"
+version = "0.3.0"
 description = "A modern, customizable taskbar for Windows"
 license = "MIT"
 edition = "2024"
