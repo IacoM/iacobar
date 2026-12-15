@@ -4,6 +4,8 @@
   import { onMount } from "svelte";
   import { checkNow, initUpdate, installNow, update } from "$lib/update.svelte";
   import { ACCENTS, THEMES, loadWallpaperTheme, themeById, type Theme } from "$lib/theme";
+  import { locale, t } from "$lib/i18n/index.svelte";
+  import type { Key } from "$lib/i18n/it";
 
   let { settings, onBack }: { settings: Settings; onBack?: () => void } = $props();
 
@@ -21,40 +23,49 @@
 
   // ---- appearance ----
   const iconSizes = [
-    { v: "small", label: "Piccole" },
-    { v: "medium", label: "Medie" },
-    { v: "large", label: "Grandi" },
+    { v: "small", label: "settings.iconSmall" },
+    { v: "medium", label: "settings.iconMedium" },
+    { v: "large", label: "settings.iconLarge" },
   ] as const;
   const corners = [
-    { v: "square", label: "Squadrati" },
-    { v: "medium", label: "Arrotondati" },
-    { v: "round", label: "Pillola" },
+    { v: "square", label: "settings.cornerSquare" },
+    { v: "medium", label: "settings.cornerMedium" },
+    { v: "round", label: "settings.cornerRound" },
   ] as const;
   const autoModes = [
-    { v: "off", label: "No" },
-    { v: "windows", label: "Come Windows" },
-    { v: "time", label: "Giorno/notte" },
+    { v: "off", label: "settings.autoOff" },
+    { v: "windows", label: "settings.autoWindows" },
+    { v: "time", label: "settings.autoTime" },
   ] as const;
-  function setChoice<K extends "iconSize" | "roundness" | "autoTheme">(key: K, v: Settings[K]) {
+  // language names stay in their own language
+  const languages = [
+    { v: "auto", label: () => t("settings.languageAuto") },
+    { v: "it", label: () => "Italiano" },
+    { v: "en", label: () => "English" },
+  ] as const;
+  function setChoice<K extends "iconSize" | "roundness" | "autoTheme" | "language">(key: K, v: Settings[K]) {
     const s = $state.snapshot(settings);
     s[key] = v;
     api.saveSettings(s);
   }
-  const options: { key: BoolKey; label: string; hint: string }[] = [
-    { key: "autostart", label: "Avvia con Windows", hint: "Parte da sola all'accesso" },
-    { key: "floating", label: "Barra flottante", hint: "Isole sopra le finestre invece della barra fissa a tutta larghezza" },
-    { key: "autoHide", label: "Nascondi automaticamente", hint: "Solo barra flottante: ricompare in fondo allo schermo" },
-    { key: "centered", label: "Icone centrate", hint: "Altrimenti allineate a sinistra" },
-    { key: "showMedia", label: "Widget musica", hint: "Brano in riproduzione e controlli" },
-    { key: "showStats", label: "CPU e RAM", hint: "Mini indicatori a sinistra" },
-    { key: "showLabels", label: "Titoli finestre", hint: "Mostra il titolo accanto all'icona" },
-    { key: "allMonitors", label: "Tutte le finestre su ogni schermo", hint: "Altrimenti ogni barra mostra solo le sue" },
-  ];
+  // label + hint keys: "settings.<key>" and "settings.<key>Hint"
+  const options: BoolKey[] = ["autostart", "floating", "autoHide", "centered", "showMedia", "showStats", "showLabels", "allMonitors"];
+  const looks: BoolKey[] = ["clockSeconds", "reduceMotion"];
+  const label = (k: BoolKey) => t(`settings.${k}` as Key);
+  const hint = (k: BoolKey) => t(`settings.${k}Hint` as Key);
 
-  const looks: { key: BoolKey; label: string; hint: string }[] = [
-    { key: "clockSeconds", label: "Secondi nell'orologio", hint: "Mostra anche i secondi" },
-    { key: "reduceMotion", label: "Riduci animazioni", hint: "Niente rimbalzi, rotazioni e transizioni" },
-  ];
+  /** Theme names are translated; the wallpaper theme has its own key. */
+  const themeName = (th: Theme) => (th.id in THEME_KEYS ? t(THEME_KEYS[th.id]) : th.name);
+  const THEME_KEYS: Record<string, Key> = {
+    aurora: "theme.aurora",
+    grafite: "theme.grafite",
+    oceano: "theme.oceano",
+    tramonto: "theme.tramonto",
+    foresta: "theme.foresta",
+    ametista: "theme.ametista",
+    chiaro: "theme.chiaro",
+    sfondo: "theme.sfondo",
+  };
 
   function toggle(key: BoolKey) {
     const s = $state.snapshot(settings);
@@ -70,17 +81,17 @@
     backups = backups ? null : await api.listBackups();
   }
 
-  const when = (t: number) =>
-    new Date(t * 1000).toLocaleString("it-IT", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const when = (secs: number) =>
+    new Date(secs * 1000).toLocaleString(locale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   async function restore(b: BackupInfo) {
     try {
       const s = await api.readBackup(b.id);
       await api.saveSettings(s);
-      note = `Ripristinate le impostazioni di ${when(b.time)}`;
+      note = t("settings.restored", { when: when(b.time) });
       backups = null;
     } catch (e) {
-      note = `Ripristino non riuscito: ${e}`;
+      note = t("settings.restoreFailed", { e: String(e) });
     }
   }
 
@@ -89,7 +100,7 @@
     try {
       await api.exportSettings(); // the panel closes while the dialog is open
     } catch (e) {
-      note = `Esportazione non riuscita: ${e}`;
+      note = t("settings.exportFailed", { e: String(e) });
     }
   }
 
@@ -99,7 +110,7 @@
       const s = await api.importSettings();
       if (s) await api.saveSettings(s);
     } catch (e) {
-      note = `Importazione non riuscita: ${e}`;
+      note = t("settings.importFailed", { e: String(e) });
     }
   }
 
@@ -121,7 +132,7 @@
   let wallTheme = $state<Theme | null>(null);
   onMount(() => {
     initUpdate();
-    loadWallpaperTheme().then((t) => (wallTheme = t));
+    loadWallpaperTheme().then((th) => (wallTheme = th));
   });
   const allThemes = $derived(wallTheme ? [...THEMES, wallTheme] : THEMES);
 
@@ -143,111 +154,119 @@
 <div class="settings">
   <h3>
     {#if onBack}
-      <button class="back" title="Torna a Start" aria-label="Torna a Start" onclick={onBack}>{@html ico.chevL}</button>
+      <button class="back" title={t("settings.back")} aria-label={t("settings.back")} onclick={onBack}>{@html ico.chevL}</button>
     {/if}
-    Impostazioni barra
+    {t("settings.title")}
   </h3>
   <div class="list">
     <section class="themes">
-      <h4>Tema</h4>
+      <h4>{t("settings.theme")}</h4>
       <div class="theme-grid">
-        {#each allThemes as t (t.id)}
+        {#each allThemes as th (th.id)}
           <button
             class="theme"
-            class:sel={theme.id === t.id}
-            onclick={() => setTheme(t.id)}
-            title="Tema {t.name}"
-            style="--s1:{t.surface[0]};--s2:{t.surface[1]};--st1:{t.strip[0]};--st2:{t.strip[1]};--c1:{t.accent};--c2:{t.a2};--c3:{t.a3}"
+            class:sel={theme.id === th.id}
+            onclick={() => setTheme(th.id)}
+            title={t("settings.themeTitle", { name: themeName(th) })}
+            style="--s1:{th.surface[0]};--s2:{th.surface[1]};--st1:{th.strip[0]};--st2:{th.strip[1]};--c1:{th.accent};--c2:{th.a2};--c3:{th.a3}"
           >
-            <span class="mini" class:light={t.scheme === "light"}>
+            <span class="mini" class:light={th.scheme === "light"}>
               <span class="mini-dock"><i></i><i></i><i></i></span>
             </span>
-            <span class="tname">{t.name}</span>
+            <span class="tname">{themeName(th)}</span>
           </button>
         {/each}
       </div>
 
       <div class="seg-row">
-        <span class="seg-label">Tema chiaro automatico</span>
+        <span class="seg-label">{t("settings.autoTheme")}</span>
         <div class="seg">
           {#each autoModes as o (o.v)}
-            <button class:on={(settings.autoTheme ?? "off") === o.v} onclick={() => setChoice("autoTheme", o.v)}>{o.label}</button>
+            <button class:on={(settings.autoTheme ?? "off") === o.v} onclick={() => setChoice("autoTheme", o.v)}>{t(o.label)}</button>
           {/each}
         </div>
       </div>
       {#if (settings.autoTheme ?? "off") !== "off"}
         <p class="auto-note">
           {settings.autoTheme === "windows"
-            ? "Usa il tema Chiaro quando Windows è in modalità chiara, il tema scelto sopra quando è scura."
-            : "Tema Chiaro dalle 7:00 alle 19:00, il tema scelto sopra la sera e la notte."}
+            ? t("settings.autoWindowsNote")
+            : t("settings.autoTimeNote")}
         </p>
       {/if}
 
-      <h4>Colore d'accento</h4>
+      <h4>{t("settings.accent")}</h4>
       <div class="accents">
-        <button class="sw sys" class:sel={accentMode === "system"} onclick={() => setAccent("system")} title="Come Windows">
-          <span>Win</span>
+        <button class="sw sys" class:sel={accentMode === "system"} onclick={() => setAccent("system")} title={t("settings.accentWindows")}>
+          <span>{t("settings.accentWin")}</span>
         </button>
         <button
           class="sw"
           class:sel={accentMode === ""}
           style="--c:{theme.accent}"
           onclick={() => setAccent("")}
-          title="Colore del tema {theme.name}"
-        ><span class="dot">T</span></button>
+          title={t("settings.accentTheme", { name: themeName(theme) })}
+        ><span class="dot">{t("settings.accentThemeShort")}</span></button>
         {#each ACCENTS as c (c)}
           <button class="sw" class:sel={accentMode.toLowerCase() === c} style="--c:{c}" onclick={() => setAccent(c)} title={c}></button>
         {/each}
-        <label class="sw pick" class:sel={!!customAccent} title="Scegli un colore" style={customAccent ? `--c:${customAccent}` : ""}>
+        <label class="sw pick" class:sel={!!customAccent} title={t("settings.accentPick")} style={customAccent ? `--c:${customAccent}` : ""}>
           <input type="color" value={customAccent ?? theme.accent} oninput={pickColor} />
           {#if !customAccent}<span>+</span>{/if}
         </label>
       </div>
     </section>
 
-    <h4>Aspetto</h4>
+    <h4>{t("settings.look")}</h4>
     <div class="seg-row">
-      <span class="seg-label">Dimensione icone</span>
+      <span class="seg-label">{t("settings.iconSize")}</span>
       <div class="seg">
         {#each iconSizes as o (o.v)}
-          <button class:on={(settings.iconSize ?? "medium") === o.v} onclick={() => setChoice("iconSize", o.v)}>{o.label}</button>
+          <button class:on={(settings.iconSize ?? "medium") === o.v} onclick={() => setChoice("iconSize", o.v)}>{t(o.label)}</button>
         {/each}
       </div>
     </div>
     <div class="seg-row">
-      <span class="seg-label">Angoli delle isole</span>
+      <span class="seg-label">{t("settings.corners")}</span>
       <div class="seg">
         {#each corners as o (o.v)}
-          <button class:on={(settings.roundness ?? "medium") === o.v} onclick={() => setChoice("roundness", o.v)}>{o.label}</button>
+          <button class:on={(settings.roundness ?? "medium") === o.v} onclick={() => setChoice("roundness", o.v)}>{t(o.label)}</button>
         {/each}
       </div>
     </div>
-    {#each looks as o}
-      <button class="opt" onclick={() => toggle(o.key)}>
-        <span class="txt"><b>{o.label}</b><small>{o.hint}</small></span>
-        <span class="switch" class:on={settings[o.key]}><i></i></span>
+    <div class="seg-row">
+      <span class="seg-label">{t("settings.language")}</span>
+      <div class="seg">
+        {#each languages as o (o.v)}
+          <button class:on={(settings.language ?? "auto") === o.v} onclick={() => setChoice("language", o.v)}>{o.label()}</button>
+        {/each}
+      </div>
+    </div>
+    {#each looks as k}
+      <button class="opt" onclick={() => toggle(k)}>
+        <span class="txt"><b>{label(k)}</b><small>{hint(k)}</small></span>
+        <span class="switch" class:on={settings[k]}><i></i></span>
       </button>
     {/each}
 
-    <h4>Barra</h4>
-    {#each options.filter((o) => o.key !== "autoHide" || settings.floating) as o}
-      <button class="opt" onclick={() => toggle(o.key)}>
-        <span class="txt"><b>{o.label}</b><small>{o.hint}</small></span>
-        <span class="switch" class:on={settings[o.key]}><i></i></span>
+    <h4>{t("settings.bar")}</h4>
+    {#each options.filter((k) => k !== "autoHide" || settings.floating) as k}
+      <button class="opt" onclick={() => toggle(k)}>
+        <span class="txt"><b>{label(k)}</b><small>{hint(k)}</small></span>
+        <span class="switch" class:on={settings[k]}><i></i></span>
       </button>
     {/each}
 
-    <h4>Aggiornamenti</h4>
+    <h4>{t("settings.updates")}</h4>
     {#if update.available}
       <div class="upd">
         <div class="upd-head">
           <span class="upd-dot"></span>
           <span class="txt">
-            <b>Nuova versione {update.available.version}</b>
-            <small>Ora hai la {update.current}</small>
+            <b>{t("settings.newVersion", { v: update.available.version })}</b>
+            <small>{t("settings.youHave", { v: update.current })}</small>
           </span>
           <button class="chip-btn accent" disabled={update.installing} onclick={installNow}>
-            {update.installing ? "Scarico…" : "Aggiorna ora"}
+            {update.installing ? t("settings.downloading") : t("settings.updateNow")}
           </button>
         </div>
         {#if update.available.notes}<p class="upd-notes">{update.available.notes}</p>{/if}
@@ -261,28 +280,28 @@
       <div class="seg-row">
         <span class="txt">
           <b>Iacobar {update.current}</b>
-          <small>Gli aggiornamenti arrivano dal Microsoft Store</small>
+          <small>{t("settings.fromStore")}</small>
         </span>
       </div>
     {:else}
       <div class="seg-row">
         <span class="txt">
           <b>Iacobar {update.current}</b>
-          <small>{update.upToDate ? "È l'ultima versione" : "Si aggiorna da sola quando esce una nuova versione"}</small>
+          <small>{update.upToDate ? t("settings.upToDate") : t("settings.autoUpdates")}</small>
         </span>
         <button class="chip-btn" disabled={update.checking} onclick={checkNow}>
-          {update.checking ? "Controllo…" : "Cerca aggiornamenti"}
+          {update.checking ? t("settings.checking") : t("settings.checkUpdates")}
         </button>
       </div>
     {/if}
     {#if update.error}<p class="note">{update.error}</p>{/if}
 
-    <h4>Backup</h4>
+    <h4>{t("settings.backup")}</h4>
     <div class="backup">
-      <button class="chip-btn" onclick={doExport} title="Salva app fissate, tema e opzioni in un file">Esporta…</button>
-      <button class="chip-btn" onclick={doImport} title="Carica le impostazioni da un file esportato">Importa…</button>
-      <button class="chip-btn" class:on={!!backups} onclick={toggleBackups} title="Copie salvate in automatico prima di ogni modifica">
-        Copie automatiche
+      <button class="chip-btn" onclick={doExport} title={t("settings.exportTitle")}>{t("settings.export")}</button>
+      <button class="chip-btn" onclick={doImport} title={t("settings.importTitle")}>{t("settings.import")}</button>
+      <button class="chip-btn" class:on={!!backups} onclick={toggleBackups} title={t("settings.copiesTitle")}>
+        {t("settings.copies")}
       </button>
     </div>
     {#if backups}
@@ -290,11 +309,11 @@
         {#each backups as b (b.id)}
           <li>
             <span class="when">{when(b.time)}</span>
-            <small>{b.pinned} app fissate</small>
-            <button class="restore" onclick={() => restore(b)}>Ripristina</button>
+            <small>{t("settings.pinnedCount", { n: b.pinned })}</small>
+            <button class="restore" onclick={() => restore(b)}>{t("settings.restore")}</button>
           </li>
         {:else}
-          <li class="empty">Nessuna copia ancora: la prima viene salvata alla prossima modifica.</li>
+          <li class="empty">{t("settings.noCopies")}</li>
         {/each}
       </ul>
     {/if}
@@ -302,10 +321,10 @@
   </div>
 
   <div class="buttons">
-    <button class="btn" onclick={() => api.shell("taskmgr")}><span class="bi">{@html ico.taskmgr}</span>Gestione attività</button>
-    <button class="btn" onclick={() => api.shell("settings")}><span class="bi">{@html ico.gear}</span>Impostazioni di Windows</button>
+    <button class="btn" onclick={() => api.shell("taskmgr")}><span class="bi">{@html ico.taskmgr}</span>{t("settings.taskManager")}</button>
+    <button class="btn" onclick={() => api.shell("settings")}><span class="bi">{@html ico.gear}</span>{t("settings.windowsSettings")}</button>
     <button class="btn quit" onclick={() => api.quit()}>
-      <span class="bi">{@html ico.power}</span>Esci e ripristina la barra di Windows
+      <span class="bi">{@html ico.power}</span>{t("settings.quit")}
     </button>
   </div>
 </div>

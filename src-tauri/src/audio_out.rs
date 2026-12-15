@@ -81,7 +81,7 @@ pub fn outputs() -> Vec<AudioOut> {
                 .and_then(|ps| ps.GetValue(&FRIENDLY_NAME))
                 .map(|v| v.to_string())
                 .unwrap_or_default();
-            out.push(AudioOut { default: id == default_id, name: if name.is_empty() { "Dispositivo audio".into() } else { name }, id });
+            out.push(AudioOut { default: id == default_id, name: if name.is_empty() { crate::i18n::tr("Dispositivo audio", "Audio device").into() } else { name }, id });
         }
     }
     out

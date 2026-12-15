@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { api, listen, type TrayItem } from "$lib/api";
+  import { t } from "$lib/i18n/index.svelte";
 
   let items = $state<TrayItem[]>([]);
   let hover = $state<TrayItem | null>(null);
@@ -74,18 +75,18 @@
             menuFor = null;
             send(e, it, "left");
           }}
-        >Apri {label(menuFor)}</button>
+        >{t("tray.open", { name: label(menuFor) })}</button>
         <p class="mm-note">
-          Il menu completo di quest'app comparirà quando verrà riaperta con la barra attiva (es. chiudendola e riaprendola da Start).
+          {t("tray.orphanNote")}
         </p>
       </div>
     {:else}
       <p class="name" class:err={!!error}>
-        {error || (hover ? label(hover) : "Clic destro per il menu")}
+        {error || (hover ? label(hover) : t("tray.rightClick"))}
       </p>
     {/if}
   {:else}
-    <p class="name">Nessuna app in background</p>
+    <p class="name">{t("tray.empty")}</p>
   {/if}
 </div>
 

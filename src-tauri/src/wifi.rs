@@ -53,12 +53,12 @@ mod saved {
             let mut ver = 0u32;
             let mut h = HANDLE::default();
             if WlanOpenHandle(2, None, &mut ver, &mut h) != 0 {
-                return Err("servizio Wi-Fi non disponibile".into());
+                return Err(crate::i18n::tr("servizio Wi-Fi non disponibile", "Wi-Fi service not available").into());
             }
             let mut list: *mut WLAN_INTERFACE_INFO_LIST = std::ptr::null_mut();
             if WlanEnumInterfaces(h, None, &mut list) != 0 || list.is_null() || (*list).dwNumberOfItems == 0 {
                 let _ = WlanCloseHandle(h, None);
-                return Err("nessuna scheda Wi-Fi".into());
+                return Err(crate::i18n::tr("nessuna scheda Wi-Fi", "no Wi-Fi adapter").into());
             }
             let guid = (*list).InterfaceInfo[0].InterfaceGuid;
             WlanFreeMemory(list as *const _);
@@ -76,7 +76,7 @@ mod saved {
         unsafe {
             let mut pl: *mut WLAN_PROFILE_INFO_LIST = std::ptr::null_mut();
             if WlanGetProfileList(w.0, &w.1, None, &mut pl) != 0 || pl.is_null() {
-                return Err("elenco reti salvate non disponibile".into());
+                return Err(crate::i18n::tr("elenco reti salvate non disponibile", "saved networks list not available").into());
             }
             let n = (*pl).dwNumberOfItems as usize;
             let items = std::slice::from_raw_parts((*pl).ProfileInfo.as_ptr(), n);
@@ -109,13 +109,13 @@ mod saved {
             ..Default::default()
         };
         let r = unsafe { WlanConnect(w.0, &w.1, &params, None) };
-        if r == 0 { Ok(()) } else { Err("rete non raggiungibile da qui".into()) }
+        if r == 0 { Ok(()) } else { Err(crate::i18n::tr("rete non raggiungibile da qui", "network not reachable from here").into()) }
     }
 
     pub fn disconnect() -> Result<(), String> {
         let w = open()?;
         let r = unsafe { WlanDisconnect(w.0, &w.1, None) };
-        if r == 0 { Ok(()) } else { Err("disconnessione non riuscita".into()) }
+        if r == 0 { Ok(()) } else { Err(crate::i18n::tr("disconnessione non riuscita", "disconnection failed").into()) }
     }
 }
 
@@ -128,10 +128,10 @@ fn adapter() -> Result<WiFiAdapter, String> {
     }
     let access = WiFiAdapter::RequestAccessAsync().and_then(|op| op.get()).map_err(|e| e.to_string())?;
     if access != WiFiAccessStatus::Allowed {
-        return Err("Windows non concede l'accesso al Wi-Fi: attiva \"Consenti alle app desktop di accedere alla posizione\" in Impostazioni › Privacy › Posizione".into());
+        return Err(crate::i18n::tr("Windows non concede l'accesso al Wi-Fi: attiva \"Consenti alle app desktop di accedere alla posizione\" in Impostazioni › Privacy › Posizione", "Windows does not allow access to Wi-Fi: turn on \"Let desktop apps access your location\" in Settings › Privacy › Location").into());
     }
     let list = WiFiAdapter::FindAllAdaptersAsync().and_then(|op| op.get()).map_err(|e| e.to_string())?;
-    list.into_iter().next().ok_or_else(|| "nessuna scheda Wi-Fi".into())
+    list.into_iter().next().ok_or_else(|| crate::i18n::tr("nessuna scheda Wi-Fi", "no Wi-Fi adapter").into())
 }
 
 fn connected_ssid(a: &WiFiAdapter) -> Option<String> {
@@ -200,7 +200,7 @@ pub fn connect(ssid: &str, password: Option<&str>) -> Result<(), String> {
         .into_iter()
         .filter(|n| n.Ssid().map(|s| s.to_string()).as_deref() == Ok(ssid))
         .max_by_key(|n| n.SignalBars().unwrap_or(0))
-        .ok_or("rete non più disponibile")?;
+        .ok_or(crate::i18n::tr("rete non più disponibile", "network no longer available"))?;
     let kind = WiFiReconnectionKind::Automatic;
     let result = match password {
         Some(pw) => {
@@ -218,10 +218,10 @@ pub fn connect(ssid: &str, password: Option<&str>) -> Result<(), String> {
         WiFiConnectionStatus::InvalidCredential => Err(NEED_PASSWORD.into()),
         // unknown secured network without password: Windows reports a failure
         _ if password.is_none() && is_secure(&net) => Err(NEED_PASSWORD.into()),
-        WiFiConnectionStatus::NetworkNotAvailable => Err("rete non disponibile".into()),
-        WiFiConnectionStatus::Timeout => Err("tempo scaduto".into()),
-        WiFiConnectionStatus::AccessRevoked => Err("accesso revocato".into()),
-        _ => Err("connessione non riuscita".into()),
+        WiFiConnectionStatus::NetworkNotAvailable => Err(crate::i18n::tr("rete non disponibile", "network not available").into()),
+        WiFiConnectionStatus::Timeout => Err(crate::i18n::tr("tempo scaduto", "timed out").into()),
+        WiFiConnectionStatus::AccessRevoked => Err(crate::i18n::tr("accesso revocato", "access revoked").into()),
+        _ => Err(crate::i18n::tr("connessione non riuscita", "connection failed").into()),
     }
 }
 

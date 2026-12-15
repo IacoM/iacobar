@@ -4,6 +4,7 @@
   import { ico } from "$lib/icons";
   import AppIcon from "./AppIcon.svelte";
   import { initUpdate, update } from "$lib/update.svelte";
+  import { locale, t } from "$lib/i18n/index.svelte";
 
   let { settings, focusSearch = false, onSettings }: {
     settings: Settings;
@@ -126,11 +127,11 @@
   // ---- power --------------------------------------------------------------
 
   const power = [
-    { id: "lock", label: "Blocca", icon: ico.lock, run: () => api.launch("rundll32.exe", "user32.dll,LockWorkStation") },
-    { id: "sleep", label: "Sospendi", icon: ico.moon, run: () => api.launch("rundll32.exe", "powrprof.dll,SetSuspendState 0,1,0") },
-    { id: "logout", label: "Disconnetti", icon: ico.logout, run: () => api.launch("shutdown.exe", "/l"), ask: true },
-    { id: "restart", label: "Riavvia", icon: ico.restart, run: () => api.launch("shutdown.exe", "/r /t 0"), ask: true },
-    { id: "shutdown", label: "Arresta", icon: ico.power, run: () => api.launch("shutdown.exe", "/s /t 0"), ask: true },
+    { id: "lock", label: () => t("power.lock"), icon: ico.lock, run: () => api.launch("rundll32.exe", "user32.dll,LockWorkStation") },
+    { id: "sleep", label: () => t("power.sleep"), icon: ico.moon, run: () => api.launch("rundll32.exe", "powrprof.dll,SetSuspendState 0,1,0") },
+    { id: "logout", label: () => t("power.logout"), icon: ico.logout, run: () => api.launch("shutdown.exe", "/l"), ask: true },
+    { id: "restart", label: () => t("power.restart"), icon: ico.restart, run: () => api.launch("shutdown.exe", "/r /t 0"), ask: true },
+    { id: "shutdown", label: () => t("power.shutdown"), icon: ico.power, run: () => api.launch("shutdown.exe", "/s /t 0"), ask: true },
   ];
 
   function doPower(p: (typeof power)[number]) {
@@ -142,7 +143,7 @@
   }
 
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Buongiorno" : hour < 18 ? "Buon pomeriggio" : "Buonasera";
+  const greeting = $derived(t(hour < 12 ? "start.morning" : hour < 18 ? "start.afternoon" : "start.evening"));
 </script>
 
 <div class="start">
@@ -152,11 +153,11 @@
       bind:this={input}
       bind:value={query}
       onkeydown={onKey}
-      placeholder="Cerca app, calcola, cerca sul web…"
+      placeholder={t("start.placeholder")}
       spellcheck="false"
       autocomplete="off"
     />
-    {#if focusSearch}<span class="kbd">Invio</span>{/if}
+    {#if focusSearch}<span class="kbd">{t("start.enter")}</span>{/if}
   </div>
 
   <div class="body">
@@ -167,7 +168,7 @@
             <button class="row" class:sel={sel === i} onmouseenter={() => (sel = i)} onclick={() => open(a)} oncontextmenu={(e) => togglePin(a, e)}>
               <AppIcon path={a.iconPath} name={a.name} size={28} />
               <span class="grow">{a.name}</span>
-              <span class="hint">{pinnedIds.has(a.target.toLowerCase()) ? "Fissata" : "App"}</span>
+              <span class="hint">{pinnedIds.has(a.target.toLowerCase()) ? t("start.pinned") : t("start.app")}</span>
             </button>
           </li>
         {/each}
@@ -175,15 +176,15 @@
           <li>
             <button class="row" class:sel={sel === results.length} onmouseenter={() => (sel = results.length)} onclick={copyMath}>
               <span class="ri">{@html ico.calc}</span>
-              <span class="grow"><b class="big">= {math.toLocaleString("it-IT")}</b></span>
-              <span class="hint">{copied ? "Copiato!" : "Invio per copiare"}</span>
+              <span class="grow"><b class="big">= {math.toLocaleString(locale())}</b></span>
+              <span class="hint">{copied ? t("start.copied") : t("start.enterToCopy")}</span>
             </button>
           </li>
         {/if}
         <li>
           <button class="row" class:sel={sel === rowCount - 1} onmouseenter={() => (sel = rowCount - 1)} onclick={webSearch}>
             <span class="ri">{@html ico.globe}</span>
-            <span class="grow">Cerca «{query.trim()}» sul web</span>
+            <span class="grow">{t("start.searchWeb", { q: query.trim() })}</span>
             <span class="hint">Bing</span>
           </button>
         </li>
@@ -191,8 +192,8 @@
     {:else}
       <h3>{greeting} 👋</h3>
       <div class="section-title">
-        <span>Fissate sulla barra</span>
-        <small>Clic destro su un'app per fissarla</small>
+        <span>{t("start.pinnedTitle")}</span>
+        <small>{t("start.pinHint")}</small>
       </div>
       <div class="grid">
         {#each settings.pinned as p (p.target)}
@@ -203,14 +204,14 @@
         {/each}
       </div>
 
-      <div class="section-title"><span>Tutte le app</span><small>{apps.length}</small></div>
+      <div class="section-title"><span>{t("start.allApps")}</span><small>{apps.length}</small></div>
       <ul class="all">
         {#each apps as a (a.target)}
           <li>
             <button class="row compact" onclick={() => open(a)} oncontextmenu={(e) => togglePin(a, e)}>
               <AppIcon path={a.iconPath} name={a.name} size={22} />
               <span class="grow">{a.name}</span>
-              <span class="pin" class:on={pinnedIds.has(a.target.toLowerCase())} title="Fissa / sblocca">
+              <span class="pin" class:on={pinnedIds.has(a.target.toLowerCase())} title={t("start.pinToggle")}>
                 {@html ico.pin}
               </span>
             </button>
@@ -222,27 +223,27 @@
 
   <footer>
     <div class="left">
-      <button class="icon-btn fbtn" title="Start di Windows" onclick={() => api.shell("start")}>{@html ico.windows}</button>
+      <button class="icon-btn fbtn" title={t("start.windowsStart")} onclick={() => api.shell("start")}>{@html ico.windows}</button>
       <button
         class="icon-btn fbtn"
-        title={update.available ? `Impostazioni della barra (aggiornamento ${update.available.version} disponibile)` : "Impostazioni della barra"}
+        title={update.available ? t("start.barSettingsUpdate", { v: update.available.version }) : t("start.barSettings")}
         onclick={onSettings}
       >
         {@html ico.sliders}
         {#if update.available}<span class="upd-dot"></span>{/if}
       </button>
-      <button class="icon-btn fbtn" title="Impostazioni di Windows" onclick={() => api.shell("settings")}>{@html ico.gear}</button>
+      <button class="icon-btn fbtn" title={t("start.windowsSettings")} onclick={() => api.shell("settings")}>{@html ico.gear}</button>
     </div>
     <div class="power" class:open={powerOpen}>
       {#if powerOpen}
         {#each power as p (p.id)}
-          <button class="pbtn" class:warn={confirm === p.id} onclick={() => doPower(p)} title={p.label}>
+          <button class="pbtn" class:warn={confirm === p.id} onclick={() => doPower(p)} title={p.label()}>
             <span class="pi">{@html p.icon}</span>
-            <span>{confirm === p.id ? "Conferma" : p.label}</span>
+            <span>{confirm === p.id ? t("start.confirm") : p.label()}</span>
           </button>
         {/each}
       {/if}
-      <button class="icon-btn fbtn" title="Alimentazione" onclick={() => { powerOpen = !powerOpen; confirm = null; }}>
+      <button class="icon-btn fbtn" title={t("start.power")} onclick={() => { powerOpen = !powerOpen; confirm = null; }}>
         {@html powerOpen ? ico.close : ico.power}
       </button>
     </div>

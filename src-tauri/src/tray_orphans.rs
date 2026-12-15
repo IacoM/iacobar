@@ -157,7 +157,7 @@ fn pretty(exe: &str) -> String {
 pub fn open(exe: &str) -> Result<(), String> {
     let pids: Vec<u32> = processes().into_iter().filter(|(_, n)| n == exe).map(|(p, _)| p).collect();
     if pids.is_empty() {
-        return Err("l'app non è più in esecuzione".into());
+        return Err(crate::i18n::tr("l'app non è più in esecuzione", "the app is no longer running").into());
     }
     // titled top-level windows of those processes
     let mut found: Vec<(HWND, u32)> = Vec::new();
@@ -191,7 +191,7 @@ pub fn open(exe: &str) -> Result<(), String> {
         crate::wins::activate(h.0 as isize);
         return Ok(());
     }
-    let path = pids.iter().find_map(|p| crate::wins::exe_of_pid(*p)).ok_or("percorso dell'app non trovato")?;
+    let path = pids.iter().find_map(|p| crate::wins::exe_of_pid(*p)).ok_or(crate::i18n::tr("percorso dell'app non trovato", "app path not found"))?;
     crate::apps::launch(&path, None);
     Ok(())
 }

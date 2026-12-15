@@ -4,6 +4,7 @@ mod autostart;
 mod backup;
 mod bars;
 mod config;
+mod i18n;
 mod icons;
 mod jumplist;
 mod media;
@@ -406,7 +407,7 @@ fn list_backups(app: AppHandle) -> Vec<backup::BackupInfo> {
 /// Settings stored in an automatic copy (the frontend saves them back).
 #[tauri::command]
 fn read_backup(app: AppHandle, id: String) -> Result<config::Settings, String> {
-    let p = config::path(&app).ok_or("cartella impostazioni non trovata")?;
+    let p = config::path(&app).ok_or(i18n::tr("cartella impostazioni non trovata", "settings folder not found"))?;
     backup::read_copy(&p, &id)
 }
 
@@ -622,6 +623,12 @@ async fn install_update(app: AppHandle) -> Result<(), String> {
     updater::install(&app).await
 }
 
+/// The language setting resolved to "it" or "en" (the frontend's dictionary).
+#[tauri::command]
+fn ui_language(app: AppHandle) -> &'static str {
+    i18n::resolve(&config::load(&app).language)
+}
+
 #[tauri::command]
 fn quit_app(app: AppHandle) {
     cleanup();
@@ -693,6 +700,7 @@ pub fn run() {
             tray_icons,
             tray_click,
             update_status,
+            ui_language,
             check_update,
             install_update,
         ])

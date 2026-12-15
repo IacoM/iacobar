@@ -48,6 +48,8 @@ pub struct Settings {
     /// Automatic light theme: "off" | "windows" (follow Windows' app mode) |
     /// "time" (light 7:00-19:00).
     pub auto_theme: String,
+    /// Interface language: "auto" (like Windows) | "it" | "en".
+    pub language: String,
 }
 
 impl Default for Settings {
@@ -55,7 +57,7 @@ impl Default for Settings {
         let explorer = r"C:\Windows\explorer.exe".to_string();
         Settings {
             pinned: vec![Pinned {
-                name: "Esplora file".into(),
+                name: if crate::i18n::resolve("auto") == "it" { "Esplora file" } else { "File Explorer" }.into(),
                 app_id: explorer.to_lowercase(),
                 target: explorer,
             }],
@@ -74,6 +76,7 @@ impl Default for Settings {
             clock_seconds: false,
             reduce_motion: false,
             auto_theme: "off".into(),
+            language: "auto".into(),
         }
     }
 }
@@ -107,6 +110,7 @@ pub fn load(app: &AppHandle) -> Settings {
             })
         }
     };
+    crate::i18n::set(&s.language);
     *g = Some(s);
     g.clone().unwrap()
 }
@@ -121,5 +125,6 @@ pub fn save(app: &AppHandle, s: Settings) {
             let _ = std::fs::write(p, json);
         }
     }
+    crate::i18n::set(&s.language);
     *SETTINGS.lock().unwrap() = Some(s);
 }

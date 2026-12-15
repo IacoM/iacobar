@@ -73,7 +73,7 @@ pub async fn check(app: &AppHandle) -> Result<UpdateStatus, String> {
 /// `download_and_install`, so returning at all means it failed.
 pub async fn install(app: &AppHandle) -> Result<(), String> {
     let Some(update) = PENDING.lock().unwrap().take() else {
-        return Err("nessun aggiornamento disponibile".into());
+        return Err(crate::i18n::tr("nessun aggiornamento disponibile", "no update available").into());
     };
     let mut done = 0usize;
     let h = app.clone();

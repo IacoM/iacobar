@@ -16,7 +16,8 @@ the native taskbar, and when you quit it gives it back exactly as it was.
 
 Built with [Tauri 2](https://tauri.app) (Rust + Win32) and [Svelte 5](https://svelte.dev).
 The installer is about 2.5 MB and the bar idles at well under 1% CPU.
-The user interface is currently in Italian.
+The user interface is in **Italian and English** (it follows the Windows
+language, or you pick one in the bar settings).
 
 > Iacobar is an independent project. It is not affiliated with, endorsed by or
 > sponsored by Microsoft. "Windows" is a trademark of Microsoft Corporation.
@@ -26,7 +27,9 @@ The user interface is currently in Italian.
 **Taskbar**
 - Two layouts: a **fixed** bar that reserves its space like the native one, or
   **floating** islands over your windows (clicks between the islands reach the
-  apps below), which can be tucked away and brought back from a small pill.
+  apps below), which can be tucked away: a slim coloured line stays at the
+  bottom of the screen, and clicking it (or scrolling up on it) brings the bar
+  back.
 - One bar per monitor, each showing the windows of its own screen (optional).
 - Pinned apps you can reorder by dragging or from the right-click menu.
 - The focused app is drawn slightly bigger and raised; apps bounce while launching.
@@ -62,6 +65,8 @@ The user interface is currently in Italian.
   (following Windows' light/dark mode or the time of day).
 - Accent colour from Windows, from the theme or picked freely.
 - Icon size, island corners and a reduced-motion mode.
+- Interface language: Italian or English, or the same as Windows (English
+  when Windows is in any other language). Dates and times follow it.
 
 **Safety and updates**
 - Automatic backups of your settings, export and import to a file.
@@ -118,7 +123,18 @@ npm run dev            # UI only, in the browser, with mock data
 
 In the browser you can open the panels directly, e.g.
 `http://127.0.0.1:1420/flyout?panel=start` (or `calendar`, `audio`, `group`,
-`settings`, `tray`). Useful URL flags: `?floating`, `?apps=20`, `?theme=oceano`, `?update`.
+`settings`, `tray`). Useful URL flags: `?floating`, `?apps=20`, `?theme=oceano`, `?update`,
+`?lang=en` (or `?lang=it`).
+
+### Translations
+
+All interface texts live in `src/lib/i18n/it.ts` (the reference) and
+`src/lib/i18n/en.ts`; components use `t("key")` from
+`src/lib/i18n/index.svelte.ts`. A key added to `it.ts` must be added to
+`en.ts` too, or `npm run check` fails. The few texts that come from Rust
+(dialog titles, error messages) use `i18n::tr("italiano", "English")` in
+`src-tauri/src/i18n.rs`. The language setting is resolved in one place
+(`ui_language`), so the bar, the panels and the Rust messages always agree.
 
 To keep the Windows taskbar visible while developing:
 
@@ -137,7 +153,9 @@ task for *Start with Windows*.
 For each release:
 
 1. Bump the version in `package.json`, `src-tauri/tauri.conf.json` and
-   `src-tauri/Cargo.toml` (the three must match), commit and push.
+   `src-tauri/Cargo.toml` (the three must match). In
+   [CHANGELOG.md](CHANGELOG.md), rename *Unreleased* to the new version with
+   today's date. Commit and push.
 2. Build and publish:
 
    ```powershell
@@ -226,12 +244,14 @@ src-tauri/src/
   package.rs       Microsoft Store (MSIX) build: detection, startup task
   session.rs       sign-out, shutdown, Store uninstall: taskbar back first
   config.rs        settings and pinned apps
+  i18n.rs          language of the texts that come from Rust
 src/
   routes/+page.svelte            the bar
   routes/flyout/+page.svelte     window shared by all panels
   routes/preview/+page.svelte    live previews
   lib/components/*Panel.svelte   Start, calendar, audio, app menu, settings, tray
   lib/theme.ts                   themes
+  lib/i18n/                      translations (Italian, English)
   lib/mock.ts                    fake data to work on the UI in a browser
 msix/AppxManifest.xml            Microsoft Store package manifest
 scripts/release.ps1              build and publish a release
@@ -242,6 +262,11 @@ scripts/release.ps1              build and publish a release
 Iacobar uses a few undocumented Windows interfaces (the same ones used by the
 Sound control panel and by other taskbar tools) to switch the default audio
 device and to blur windows. A future Windows update may change them.
+
+## Changelog
+
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md). Every change
+goes there under *Unreleased* first.
 
 ## License
 

@@ -90,7 +90,7 @@ pub fn set(kind: &str, on: bool) -> Result<(), String> {
     let want = match kind {
         "wifi" => RadioKind::WiFi,
         "bluetooth" => RadioKind::Bluetooth,
-        _ => return Err("tipo sconosciuto".into()),
+        _ => return Err(crate::i18n::tr("tipo sconosciuto", "unknown kind").into()),
     };
     let radios = all().map_err(|e| e.to_string())?;
     let state = if on { RadioState::On } else { RadioState::Off };
@@ -101,5 +101,5 @@ pub fn set(kind: &str, on: bool) -> Result<(), String> {
             r.SetStateAsync(state).and_then(|op| op.get()).map_err(|e| e.to_string())?;
         }
     }
-    if found { Ok(()) } else { Err("nessuna radio di questo tipo".into()) }
+    if found { Ok(()) } else { Err(crate::i18n::tr("nessuna radio di questo tipo", "no radio of this kind").into()) }
 }

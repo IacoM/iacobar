@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { api } from "$lib/api";
   import { ico } from "$lib/icons";
+  import { locale, t } from "$lib/i18n/index.svelte";
 
   const start = new Date();
   let now = $state(start);
@@ -12,7 +13,10 @@
     return () => clearInterval(t);
   });
 
-  const days = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"];
+  // short weekday names, Monday first (1 Jan 2024 was a Monday)
+  const days = $derived(
+    Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: "short" }).replace(/\.$/, "")),
+  );
 
   const cells = $derived.by(() => {
     const y = view.getFullYear();
@@ -31,9 +35,9 @@
   });
 
   const move = (n: number) => (view = new Date(view.getFullYear(), view.getMonth() + n, 1));
-  const title = $derived(view.toLocaleDateString("it-IT", { month: "long", year: "numeric" }));
-  const time = $derived(now.toLocaleTimeString("it-IT"));
-  const longDate = $derived(now.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" }));
+  const title = $derived(view.toLocaleDateString(locale(), { month: "long", year: "numeric" }));
+  const time = $derived(now.toLocaleTimeString(locale()));
+  const longDate = $derived(now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }));
 
   // ISO week number, a small nicety
   const week = $derived.by(() => {
@@ -47,15 +51,15 @@
 <div class="cal">
   <header>
     <div class="time">{time}</div>
-    <div class="date">{longDate} · settimana {week}</div>
+    <div class="date">{longDate} · {t("cal.week", { n: week })}</div>
   </header>
 
   <div class="nav">
     <b>{title}</b>
     <div>
-      <button class="icon-btn nb" onclick={() => move(-1)} title="Mese precedente">{@html ico.chevL}</button>
-      <button class="today-btn" onclick={() => (view = new Date(now.getFullYear(), now.getMonth(), 1))}>Oggi</button>
-      <button class="icon-btn nb" onclick={() => move(1)} title="Mese successivo">{@html ico.chevR}</button>
+      <button class="icon-btn nb" onclick={() => move(-1)} title={t("cal.prevMonth")}>{@html ico.chevL}</button>
+      <button class="today-btn" onclick={() => (view = new Date(now.getFullYear(), now.getMonth(), 1))}>{t("cal.today")}</button>
+      <button class="icon-btn nb" onclick={() => move(1)} title={t("cal.nextMonth")}>{@html ico.chevR}</button>
     </div>
   </div>
 
@@ -71,7 +75,7 @@
   </div>
 
   <footer>
-    <button class="link" onclick={() => api.launch("ms-settings:dateandtime")}>Impostazioni data e ora</button>
+    <button class="link" onclick={() => api.launch("ms-settings:dateandtime")}>{t("cal.settings")}</button>
   </footer>
 </div>
 

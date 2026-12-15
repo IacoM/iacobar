@@ -83,10 +83,10 @@ pub fn list(config: &Path) -> Vec<BackupInfo> {
 pub fn read_copy(config: &Path, id: &str) -> Result<Settings, String> {
     // only plain names of our own copies
     if !id.starts_with("config-") || id.contains(['\\', '/']) {
-        return Err("copia non valida".into());
+        return Err(crate::i18n::tr("copia non valida", "invalid copy").into());
     }
     let bytes = std::fs::read(dir(config).join(id)).map_err(|e| e.to_string())?;
-    parse(&bytes).ok_or_else(|| "copia illeggibile".into())
+    parse(&bytes).ok_or_else(|| crate::i18n::tr("copia illeggibile", "unreadable copy").into())
 }
 
 /// Newest readable automatic copy (used when config.json is damaged).
@@ -117,7 +117,7 @@ pub fn export(settings: &Settings) -> Result<bool, String> {
         let _ = dlg.SetFileTypes(&filters);
         let _ = dlg.SetDefaultExtension(w!("json"));
         let _ = dlg.SetFileName(w!("iacobar-impostazioni.json"));
-        let _ = dlg.SetTitle(w!("Esporta impostazioni della barra"));
+        let _ = dlg.SetTitle(&windows::core::HSTRING::from(crate::i18n::tr("Esporta impostazioni della barra", "Export bar settings")));
         if dlg.Show(None).is_err() {
             return Ok(false); // cancelled
         }
@@ -138,7 +138,7 @@ pub fn import() -> Result<Option<Settings>, String> {
         let dlg: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).map_err(|e| e.to_string())?;
         let filters = [COMDLG_FILTERSPEC { pszName: FILTER_NAME, pszSpec: FILTER_SPEC }];
         let _ = dlg.SetFileTypes(&filters);
-        let _ = dlg.SetTitle(w!("Importa impostazioni della barra"));
+        let _ = dlg.SetTitle(&windows::core::HSTRING::from(crate::i18n::tr("Importa impostazioni della barra", "Import bar settings")));
         if dlg.Show(None).is_err() {
             return Ok(None);
         }
@@ -147,7 +147,7 @@ pub fn import() -> Result<Option<Settings>, String> {
         let path = p.to_string().unwrap_or_default();
         CoTaskMemFree(Some(p.0 as *const _));
         let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
-        let s = parse(&bytes).ok_or("Il file non contiene impostazioni valide della barra")?;
+        let s = parse(&bytes).ok_or(crate::i18n::tr("Il file non contiene impostazioni valide della barra", "The file contains no valid bar settings"))?;
         Ok(Some(s))
     }
 }

@@ -55,6 +55,11 @@ let settings = {
   clockSeconds: false,
   reduceMotion: false,
   autoTheme: "off" as "off" | "windows" | "time",
+  // `?lang=en` / `?lang=it` preview a language, else "auto"
+  language: ((typeof location !== "undefined" && new URLSearchParams(location.search).get("lang")) || "auto") as
+    | "auto"
+    | "it"
+    | "en",
 };
 let desktop = 0;
 
@@ -164,6 +169,11 @@ export async function invoke<T>(cmd: string, args: Record<string, unknown> = {})
     }
     case "list_apps":
       return r(apps);
+    case "ui_language": {
+      const l = settings.language;
+      if (l === "it" || l === "en") return r(l);
+      return r(navigator.language.toLowerCase().startsWith("it") ? "it" : "en");
+    }
     case "get_settings":
       return r(structuredClone(settings));
     case "save_settings":

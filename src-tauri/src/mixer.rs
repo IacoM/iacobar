@@ -73,7 +73,7 @@ pub fn list() -> Vec<AppVolume> {
                 })
                 .unwrap_or_default();
             let name = if system {
-                "Suoni di sistema".to_string()
+                crate::i18n::tr("Suoni di sistema", "System sounds").to_string()
             } else if !display.is_empty() && !display.starts_with('@') {
                 display
             } else {

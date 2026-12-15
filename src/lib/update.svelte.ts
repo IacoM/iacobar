@@ -2,6 +2,7 @@
 // The Rust side checks GitHub in the background and emits `update-available`.
 
 import { api, listen, type UpdateInfo, type UpdateProgress } from "./api";
+import { t } from "./i18n/index.svelte";
 
 export const update = $state({
   /** version running now ("" until loaded) */
@@ -48,7 +49,7 @@ export async function checkNow() {
     update.available = s.available;
     update.upToDate = !s.available;
   } catch (e) {
-    update.error = `Controllo non riuscito: ${e}`;
+    update.error = t("settings.checkFailed", { e: String(e) });
   } finally {
     update.checking = false;
   }
@@ -61,7 +62,7 @@ export async function installNow() {
   try {
     await api.installUpdate(); // on success the app closes and the installer takes over
   } catch (e) {
-    update.error = `Aggiornamento non riuscito: ${e}`;
+    update.error = t("settings.updateFailed", { e: String(e) });
   } finally {
     update.installing = false;
     update.progress = null;

@@ -438,17 +438,17 @@ pub fn stop() {
 pub fn click(id: &str, kind: &str, x: i32, y: i32) -> Result<(), String> {
     if let Some(exe) = id.strip_prefix("orphan:") {
         if kind == "right" {
-            return Err("Per questa app il menu non è disponibile: clic sinistro per aprirla.".into());
+            return Err(crate::i18n::tr("Per questa app il menu non è disponibile: clic sinistro per aprirla.", "This app's menu is not available: left-click to open it.").into());
         }
         return crate::tray_orphans::open(exe);
     }
     let (hwnd, uid, callback, version) = {
         let icons = ICONS.lock().unwrap();
-        let ic = icons.iter().find(|i| i.id == id).ok_or("icona non trovata")?;
+        let ic = icons.iter().find(|i| i.id == id).ok_or(crate::i18n::tr("icona non trovata", "icon not found"))?;
         (ic.hwnd, ic.uid, ic.callback, ic.version)
     };
     if callback == 0 {
-        return Err("l'app non accetta clic".into());
+        return Err(crate::i18n::tr("l'app non accetta clic", "the app does not accept clicks").into());
     }
     let target = HWND(hwnd as *mut _);
     unsafe {

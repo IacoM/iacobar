@@ -3,6 +3,7 @@
   import { api, isTauri, listen, type WinInfo } from "$lib/api";
   import { ico } from "$lib/icons";
   import AppIcon from "$lib/components/AppIcon.svelte";
+  import { t } from "$lib/i18n/index.svelte";
 
   interface PreviewData {
     name: string;
@@ -77,7 +78,7 @@
             <div class="head">
               <AppIcon path={data.iconPath} hwnd={w.hwnd} name={data.name} size={16} />
               <span class="t">{w.title}</span>
-              <span class="x" role="button" tabindex="-1" title="Chiudi" onclick={(e) => close(w, e)} onkeydown={() => {}}>
+              <span class="x" role="button" tabindex="-1" title={t("preview.close")} onclick={(e) => close(w, e)} onkeydown={() => {}}>
                 {@html ico.close}
               </span>
             </div>
@@ -85,7 +86,7 @@
               {#if w.minimized}
                 <div class="min">
                   <AppIcon path={data.iconPath} hwnd={w.hwnd} name={data.name} size={40} />
-                  <small>Ridotta a icona</small>
+                  <small>{t("preview.minimized")}</small>
                 </div>
               {/if}
             </div>

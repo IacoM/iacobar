@@ -9,6 +9,7 @@
   import AppIcon from "$lib/components/AppIcon.svelte";
   import { setSystemAccent } from "$lib/theme";
   import { initUpdate, update } from "$lib/update.svelte";
+  import { locale, t } from "$lib/i18n/index.svelte";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
 
   let windows = $state<WinInfo[]>([]);
@@ -192,6 +193,9 @@
   }
 
   let lastRegion = "";
+  // the slim "show the bar" line of the tucked-away bar (keep in sync with .handle)
+  const HANDLE_W = 64, HANDLE_H = 8, HANDLE_B = 5;
+
   function syncRegion() {
     if (fixed) {
       // the fixed bar owns its whole strip (and the blur must cover it all)
@@ -208,7 +212,7 @@
       // region also clips drawing, so it must cover the grown pill too
       // EXACTLY the pill's shape: transparent pixels inside a window region
       // get painted white on some monitors (a white halo)
-      const W = 152, H = 24, B = 4;
+      const W = HANDLE_W, H = HANDLE_H, B = HANDLE_B;
       shapes.push({ x: (window.innerWidth - W) / 2, y: window.innerHeight - B - H, w: W, h: H, r: H / 2 });
       if (settings?.autoHide) shapes.push({ x: 0, y: window.innerHeight - 3, w: window.innerWidth, h: 3, r: 0 });
     }
@@ -595,12 +599,12 @@
   });
 
   const time = $derived(
-    now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: settings?.clockSeconds ? "2-digit" : undefined }),
+    now.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", second: settings?.clockSeconds ? "2-digit" : undefined }),
   );
-  const day = $derived(now.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" }));
+  const day = $derived(now.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }));
   const isActive = (g: Group) => g.windows.some((w) => w.hwnd === active);
   const tooltip = (g: Group) =>
-    g.windows.length ? g.windows.map((w) => w.title).join("\n") : `${g.name}\nClic per avviare`;
+    g.windows.length ? g.windows.map((w) => w.title).join("\n") : `${g.name}\n${t("bar.clickToLaunch")}`;
   const ring = (p: number) => `${Math.max(0, Math.min(100, p)) * 0.9425} 94.25`; // r=15 circumference
   // widgets live on the primary monitor's bar only
   // widgets (music, CPU/RAM) live on the primary monitor only
@@ -641,15 +645,15 @@
                   <small>{media.artist}</small>
                 </span>
               </button>
-              <button class="icon-btn mc" onclick={() => api.mediaAction("prev")} title="Precedente">{@html ico.prev}</button>
-              <button class="icon-btn mc play" onclick={() => api.mediaAction("toggle")} title={media.playing ? "Pausa" : "Riproduci"}>
+              <button class="icon-btn mc" onclick={() => api.mediaAction("prev")} title={t("media.prev")}>{@html ico.prev}</button>
+              <button class="icon-btn mc play" onclick={() => api.mediaAction("toggle")} title={media.playing ? t("media.pause") : t("media.play")}>
                 {@html media.playing ? ico.pause : ico.play}
               </button>
-              <button class="icon-btn mc" onclick={() => api.mediaAction("next")} title="Successivo">{@html ico.next}</button>
+              <button class="icon-btn mc" onclick={() => api.mediaAction("next")} title={t("media.next")}>{@html ico.next}</button>
             </div>
           {/if}
           {#if showStatsHere && status}
-            <button class="stats" onclick={() => api.shell("taskmgr")} title="CPU {Math.round(status.cpu)}% · RAM {status.ram}%&#10;Clic: Gestione attività">
+            <button class="stats" onclick={() => api.shell("taskmgr")} title={t("bar.stats", { cpu: Math.round(status.cpu), ram: status.ram })}>
               {#each [["CPU", status.cpu], ["RAM", status.ram]] as [label, val]}
                 <span class="gauge" class:hot={+val > 85}>
                   <svg viewBox="0 0 36 36">
@@ -679,26 +683,26 @@
     >
       <button
         class="logo"
-        title="Start (clic destro: menu Win+X)"
+        title={t("bar.start")}
         onclick={(e) => flyout(e, "start", 640, 620)}
         oncontextmenu={(e) => { e.preventDefault(); api.shell("winx"); }}
       >
         <span class="logo-glow"></span>
         <span class="logo-tile">{@html logoGlyph}</span>
-        {#if update.available}<span class="upd-dot" title="Aggiornamento disponibile"></span>{/if}
+        {#if update.available}<span class="upd-dot" title={t("bar.updateAvailable")}></span>{/if}
       </button>
-      <button class="tool" title="Cerca" onclick={(e) => flyout(e, "start", 640, 620, { focusSearch: true })}>
+      <button class="tool" title={t("bar.search")} onclick={(e) => flyout(e, "start", 640, 620, { focusSearch: true })}>
         {@html ico.search}
       </button>
-      <button class="tool" title="Visualizzazione attività" onclick={() => api.shell("taskview")}>
+      <button class="tool" title={t("bar.taskView")} onclick={() => api.shell("taskview")}>
         {@html ico.taskview}
       </button>
       {#if desks.names.length > 1}
         <div
           class="desks"
           role="group"
-          aria-label="Desktop virtuali"
-          title="{desks.names[desks.current]} (rotella: cambia desktop)"
+          aria-label={t("bar.desktops")}
+          title={t("bar.desktopWheel", { name: desks.names[desks.current] })}
           onwheel={(e) => {
             e.stopPropagation();
             const n = desks.names.length;
@@ -775,12 +779,12 @@
     <!-- RIGHT island: system + clock -->
     <div class="slot right">
       <section class="island sys" onwheel={swipe}>
-        <button class="tool tray-btn" title="App in background ({trayCount})" onclick={trayFlyout}>
+        <button class="tool tray-btn" title={t("bar.tray", { n: trayCount })} onclick={trayFlyout}>
           {@html ico.chevU}
           {#if trayCount}<span class="badge">{trayCount}</span>{/if}
         </button>
         {#if status}
-          <button class="chip" title="Rete, volume e batteria (rotella: volume)" onclick={(e) => flyout(e, "audio", 360, 390)} onwheel={wheelVolume}>
+          <button class="chip" title={t("bar.status")} onclick={(e) => flyout(e, "audio", 360, 390)} onwheel={wheelVolume}>
             <span class="g">{@html status.online ? ico.wifi : ico.offline}</span>
             <span class="g vol">
               {@html volumeIcon(status.volume, status.muted)}
@@ -794,7 +798,7 @@
             {/if}
           </button>
         {/if}
-        <button class="clock" onclick={(e) => flyout(e, "calendar", 340, 480)} title={now.toLocaleDateString("it-IT", { dateStyle: "full" })}>
+        <button class="clock" onclick={(e) => flyout(e, "calendar", 340, 480)} title={now.toLocaleDateString(locale(), { dateStyle: "full" })}>
           <span class="time">
             {#if settings?.clockSeconds}
               <!-- no slide every second: just the digits -->
@@ -805,11 +809,11 @@
           </span>
           <small>{day}</small>
         </button>
-        <button class="tool" title="Notifiche" onclick={() => api.shell("notifications")}>{@html ico.bell}</button>
+        <button class="tool" title={t("bar.notifications")} onclick={() => api.shell("notifications")}>{@html ico.bell}</button>
         {#if !fixed}
-          <button class="tool hide-btn" title="Nascondi la barra (riaprila dalla maniglia in basso)" onclick={() => setCollapsed(true)}>{@html ico.chevD}</button>
+          <button class="tool hide-btn" title={t("bar.hide")} onclick={() => setCollapsed(true)}>{@html ico.chevD}</button>
         {/if}
-        <button class="peek" title="Mostra desktop" aria-label="Mostra desktop" onclick={() => api.shell("desktop")}></button>
+        <button class="peek" title={t("bar.showDesktop")} aria-label={t("bar.showDesktop")} onclick={() => api.shell("desktop")}></button>
       </section>
     </div>
   </nav>
@@ -819,12 +823,12 @@
   <button
     class="handle"
     class:show={collapsed}
-    title="Mostra la barra"
-    aria-label="Mostra la barra"
+    title={t("bar.show")}
+    aria-label={t("bar.show")}
     onclick={() => setCollapsed(false)}
     onmouseenter={() => settings?.autoHide && setCollapsed(false)}
     onwheel={(e) => e.deltaY < 0 && setCollapsed(false)}
-  ><span class="hchev">{@html ico.chevU}</span></button>
+  ></button>
   {#if collapsed && settings?.autoHide}
     <div class="edge" role="presentation" onmouseenter={() => setCollapsed(false)}></div>
   {/if}
@@ -950,66 +954,42 @@
   .bar .dock { transition-delay: 0.03s; }
   .bar .sys { transition-delay: 0.06s; }
 
-  /* "show the bar" pill of the tucked-away floating bar. Centred with auto
+  /* "show the bar" line of the tucked-away floating bar: a slim aurora line
+     at the bottom centre, like a phone's gesture bar. Centred with auto
      margins (no translateX): the clickable region, computed from the layout
-     box, then sits exactly on the drawn pill. */
+     box, then sits exactly on it. Fixed size (HANDLE_W/H/B in the script):
+     the window region is exactly this shape, and transparent pixels inside
+     a region get painted white on some monitors (a white halo). No outer
+     glow either: the region would clip it into a visible rectangle. */
   .handle {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 4px;
+    bottom: 5px;
     margin: 0 auto;
-    width: 152px; /* fixed: the window region is exactly this pill */
-    height: 24px;
-    display: grid;
-    place-items: center;
-    border-radius: 12px;
-    color: var(--fg);
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 60%),
-      linear-gradient(180deg, var(--surface-1), var(--surface-2));
-    /* no outer glow / drop shadow: the window region clips them into a
-       visible rectangle (a "halo") around the pill */
-    box-shadow:
-      inset 0 0 0 1px color-mix(in srgb, var(--aurora-2) 55%, transparent),
-      inset 0 0 10px color-mix(in srgb, var(--aurora-2) 25%, transparent);
-    transform: translateY(40px);
+    width: 64px;
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--aurora-1), var(--aurora-2), var(--aurora-3));
+    /* thin dark edge: still visible on a light wallpaper */
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+    filter: saturate(0.85) brightness(0.9);
+    transform: translateY(20px);
     opacity: 0;
     pointer-events: none;
     transition:
       transform 0.4s cubic-bezier(0.3, 0.9, 0.3, 1) 0.1s,
       opacity 0.3s 0.1s,
-      width 0.3s var(--ease),
-      box-shadow 0.3s;
-  }
-  .handle::before {
-    /* aurora line along the top edge */
-    content: "";
-    position: absolute;
-    left: 18px;
-    right: 18px;
-    top: 0;
-    height: 2px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, transparent, var(--aurora-1), var(--aurora-2), var(--aurora-3), transparent);
+      filter 0.2s;
   }
   .handle.show {
     transform: none;
-    opacity: 1;
+    opacity: 0.85;
     pointer-events: auto;
   }
   .handle:hover {
-    box-shadow:
-      inset 0 0 0 1.5px color-mix(in srgb, var(--aurora-1) 80%, transparent),
-      inset 0 0 14px color-mix(in srgb, var(--aurora-1) 35%, transparent);
-  }
-  .hchev {
-    width: 16px;
-    height: 16px;
-    transition: transform 0.3s var(--ease);
-  }
-  .handle:hover .hchev {
-    transform: translateY(-2px);
+    opacity: 1;
+    filter: saturate(1.15) brightness(1.2);
   }
   .edge {
     position: absolute;

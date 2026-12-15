@@ -51,6 +51,8 @@ export interface Settings {
   reduceMotion: boolean;
   /** light theme by day: "off" | "windows" (Windows' app mode) | "time" (7-19) */
   autoTheme: "off" | "windows" | "time";
+  /** interface language: "auto" (like Windows), "it" or "en" */
+  language: "auto" | "it" | "en";
 }
 
 export interface Desktops {
@@ -258,6 +260,8 @@ export const api = {
   radioStatus: () => invoke<Radios | null>("radio_status"),
   setRadio: (kind: "wifi" | "bluetooth", on: boolean) => invoke<void>("set_radio", { kind, on }),
   quit: () => invoke<void>("quit_app"),
+  /** the language setting resolved to "it" or "en" */
+  uiLanguage: () => invoke<"it" | "en">("ui_language"),
   updateStatus: () => invoke<UpdateStatus>("update_status"),
   checkUpdate: () => invoke<UpdateStatus>("check_update"),
   /** downloads the update and restarts into it (only returns on failure) */

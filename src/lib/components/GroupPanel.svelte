@@ -4,6 +4,7 @@
   import type { Group } from "$lib/groups";
   import { ico } from "$lib/icons";
   import AppIcon from "./AppIcon.svelte";
+  import { t } from "$lib/i18n/index.svelte";
 
   let { group, settings }: { group: Group; settings: Settings } = $props();
 
@@ -90,8 +91,8 @@
         <li>
           <button class="win" onclick={() => activate(w.hwnd)} title={w.title}>
             <span class="t">{w.title}</span>
-            {#if w.attention}<small class="att">● nuovo</small>{:else if w.minimized}<small>ridotta</small>{/if}
-            <span class="x icon-btn" role="button" tabindex="-1" onclick={(e) => close(w.hwnd, e)} onkeydown={() => {}} title="Chiudi finestra">
+            {#if w.attention}<small class="att">{t("group.new")}</small>{:else if w.minimized}<small>{t("group.minimized")}</small>{/if}
+            <span class="x icon-btn" role="button" tabindex="-1" onclick={(e) => close(w.hwnd, e)} onkeydown={() => {}} title={t("group.closeWindow")}>
               {@html ico.close}
             </span>
           </button>
@@ -101,7 +102,7 @@
   {/if}
 
   {#if recent.length}
-    <h5>Recenti</h5>
+    <h5>{t("group.recent")}</h5>
     <ul class="jump">
       {#each recent as j (j.path + j.args)}
         <li>
@@ -114,7 +115,7 @@
     </ul>
   {/if}
   {#if tasks.length}
-    <h5>Attività</h5>
+    <h5>{t("group.tasks")}</h5>
     <ul class="jump">
       {#each tasks as j (j.path + j.args)}
         <li>
@@ -130,24 +131,24 @@
 
   <div class="actions">
     <button class="act" onclick={() => api.launch(group.target)}>
-      <span class="ai">{@html ico.plus}</span>Nuova finestra
+      <span class="ai">{@html ico.plus}</span>{t("group.newWindow")}
     </button>
     {#if pinned}
       <div class="move">
-        <button class="act" onclick={() => move(-1)} disabled={pinIndex <= 0} title="Sposta a sinistra sulla barra">
-          <span class="ai">{@html ico.chevL}</span>Sposta a sinistra
+        <button class="act" onclick={() => move(-1)} disabled={pinIndex <= 0} title={t("group.moveLeftTitle")}>
+          <span class="ai">{@html ico.chevL}</span>{t("group.moveLeft")}
         </button>
-        <button class="act" onclick={() => move(1)} disabled={pinIndex >= settings.pinned.length - 1} title="Sposta a destra sulla barra">
-          Sposta a destra<span class="ai">{@html ico.chevR}</span>
+        <button class="act" onclick={() => move(1)} disabled={pinIndex >= settings.pinned.length - 1} title={t("group.moveRightTitle")}>
+          {t("group.moveRight")}<span class="ai">{@html ico.chevR}</span>
         </button>
       </div>
     {/if}
     <button class="act" onclick={togglePin}>
-      <span class="ai">{@html pinned ? ico.unpin : ico.pin}</span>{pinned ? "Rimuovi dalla barra" : "Aggiungi alla barra"}
+      <span class="ai">{@html pinned ? ico.unpin : ico.pin}</span>{pinned ? t("group.unpin") : t("group.pin")}
     </button>
     {#if windows.length}
       <button class="act danger" onclick={closeAll}>
-        <span class="ai">{@html ico.close}</span>{windows.length > 1 ? "Chiudi tutte le finestre" : "Chiudi finestra"}
+        <span class="ai">{@html ico.close}</span>{windows.length > 1 ? t("group.closeAll") : t("group.closeWindow")}
       </button>
     {/if}
   </div>

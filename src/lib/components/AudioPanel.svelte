@@ -3,6 +3,8 @@
   import { api, type AppVolume, type AudioOut, type MediaInfo, type Radios, type SystemStatus, type WifiList, type WifiNetwork } from "$lib/api";
   import AppIcon from "./AppIcon.svelte";
   import { batteryIcon, ico, volumeIcon } from "$lib/icons";
+  // `tr` too: inside the toggles' {#each big as t} loop `t` is the toggle
+  import { t, t as tr } from "$lib/i18n/index.svelte";
 
   let status = $state<SystemStatus | null>(null);
   let media = $state<MediaInfo | null>(null);
@@ -77,7 +79,7 @@
     } catch (e) {
       if (String(e) === "password") {
         askPw = n.ssid; // secured network Windows doesn't know yet
-        if (password) wifiErr = "Password non corretta";
+        if (password) wifiErr = t("audio.wrongPassword");
       } else wifiErr = String(e);
     } finally {
       wifiBusy = null;
@@ -125,7 +127,7 @@
       await loadOutputs();
       showOut = false;
     } catch (e) {
-      error = `Impossibile cambiare l'uscita audio: ${e}`;
+      error = t("audio.outputError", { e: String(e) });
     } finally {
       switching = null;
     }
@@ -162,7 +164,7 @@
       await api.setRadio(kind, on);
     } catch (e) {
       radios[kind] = !on;
-      error = `Impossibile cambiare ${kind === "wifi" ? "il Wi-Fi" : "il Bluetooth"}: ${e}`;
+      error = t(kind === "wifi" ? "audio.wifiError" : "audio.btError", { e: String(e) });
     } finally {
       busy = null;
     }
@@ -174,8 +176,8 @@
       label: "Wi-Fi",
       icon: ico.wifi,
       on: radios?.wifi,
-      sub: radios?.wifi ? (radios.network ?? "Non connesso") : "Disattivato",
-      title: radios?.wifi && radios.network ? `Connesso a: ${radios.network}` : undefined,
+      sub: radios?.wifi ? (radios.network ?? t("audio.notConnected")) : t("audio.off"),
+      title: radios?.wifi && radios.network ? t("audio.connectedTo", { name: radios.network }) : undefined,
       settings: "ms-settings:network-wifi",
     },
     {
@@ -185,11 +187,11 @@
       on: radios?.bluetooth,
       // which device we're connected to, if any
       sub: !radios?.bluetooth
-        ? "Disattivato"
+        ? t("audio.off")
         : radios.btDevices?.length
           ? radios.btDevices.join(", ")
-          : "Nessun dispositivo",
-      title: radios?.btDevices?.length ? `Connesso a: ${radios.btDevices.join(", ")}` : undefined,
+          : t("audio.noDevice"),
+      title: radios?.btDevices?.length ? t("audio.connectedTo", { name: radios.btDevices.join(", ") }) : undefined,
       settings: "ms-settings:bluetooth",
     },
   ]);
@@ -218,9 +220,9 @@
   <div class="toggles">
     {#each big as t (t.kind)}
       <div class="toggle" class:on={t.on} class:missing={t.on === null || t.on === undefined} class:busy={busy === t.kind}>
-        <button class="tmain" onclick={() => toggleRadio(t.kind)} disabled={t.on === null} title={t.on ? `Disattiva ${t.label}` : `Attiva ${t.label}`}>
+        <button class="tmain" onclick={() => toggleRadio(t.kind)} disabled={t.on === null} title={t.on ? tr("audio.turnOff", { name: t.label }) : tr("audio.turnOn", { name: t.label })}>
           <span class="ti">{@html t.icon}</span>
-          <span class="tt"><b>{t.label}</b><small title={t.title}>{t.on === null ? "Non disponibile" : t.sub}</small></span>
+          <span class="tt"><b>{t.label}</b><small title={t.title}>{t.on === null ? tr("audio.unavailable") : t.sub}</small></span>
         </button>
         {#if t.kind === "wifi"}
           <button
@@ -231,10 +233,10 @@
               showOut = false;
               if (showWifi) loadWifi();
             }}
-            title="Reti Wi-Fi"
+            title={tr("audio.wifiNetworks")}
           >{@html ico.chevR}</button>
         {:else}
-          <button class="tmore" onclick={() => api.launch(t.settings)} title="Impostazioni {t.label}">{@html ico.chevR}</button>
+          <button class="tmore" onclick={() => api.launch(t.settings)} title={tr("audio.settingsOf", { name: t.label })}>{@html ico.chevR}</button>
         {/if}
       </div>
     {/each}
@@ -242,13 +244,13 @@
   {#if showWifi}
     <div class="outs wifi">
       {#if !wifi && !wifiErr}
-        <p class="none">Ricerca delle reti…</p>
+        <p class="none">{t("audio.searching")}</p>
       {/if}
       {#if wifi?.savedOnly}
         <p class="wnote">
-          La posizione di Windows è disattivata: si vedono solo le reti salvate.
-          <button class="link" onclick={() => api.launch("ms-settings:privacy-location")}>Attiva la posizione</button>
-          per vedere tutte quelle vicine.
+          {t("audio.locationOff")}
+          <button class="link" onclick={() => api.launch("ms-settings:privacy-location")}>{t("audio.locationOn")}</button>
+          {t("audio.locationMore")}
         </p>
       {/if}
       {#each wifi?.networks ?? [] as n (n.ssid)}
@@ -257,12 +259,20 @@
             <span class="oi">{@html wifi?.savedOnly ? ico.wifi : signal(n.bars)}</span>
             <span class="ot">
               <b>{n.ssid}</b>
-              <small>{n.connected ? "Connesso" : wifiBusy === n.ssid ? "Connessione…" : wifi?.savedOnly ? "Salvata" : n.secure ? "Protetta" : "Aperta"}</small>
+              <small>{n.connected
+                  ? t("audio.connected")
+                  : wifiBusy === n.ssid
+                    ? t("audio.connecting")
+                    : wifi?.savedOnly
+                      ? t("audio.saved")
+                      : n.secure
+                        ? t("audio.secured")
+                        : t("audio.open")}</small>
             </span>
             {#if n.connected}<span class="check">{@html ico.check}</span>{/if}
           </button>
           {#if n.connected}
-            <button class="wbtn" onclick={leaveWifi} disabled={!!wifiBusy}>Disconnetti</button>
+            <button class="wbtn" onclick={leaveWifi} disabled={!!wifiBusy}>{t("audio.disconnect")}</button>
           {/if}
         </div>
         {#if askPw === n.ssid}
@@ -274,21 +284,21 @@
             }}
           >
             <!-- svelte-ignore a11y_autofocus -->
-            <input type="password" bind:value={pw} placeholder="Password di {n.ssid}" autofocus />
-            <button class="wbtn primary" disabled={!pw || !!wifiBusy}>Connetti</button>
+            <input type="password" bind:value={pw} placeholder={t("audio.passwordFor", { name: n.ssid })} autofocus />
+            <button class="wbtn primary" disabled={!pw || !!wifiBusy}>{t("audio.connect")}</button>
           </form>
         {/if}
       {:else}
-        {#if wifi}<p class="none">Nessuna rete trovata</p>{/if}
+        {#if wifi}<p class="none">{t("audio.noNetworks")}</p>{/if}
       {/each}
       {#if wifiErr}<p class="err">{wifiErr}</p>{/if}
-      <button class="more" onclick={() => api.launch("ms-settings:network-wifi")}>Altre impostazioni Wi-Fi</button>
+      <button class="more" onclick={() => api.launch("ms-settings:network-wifi")}>{t("audio.moreWifi")}</button>
     </div>
   {/if}
 
   <div class="tiles">
     <button class="tile" class:on={status?.muted} onclick={toggleMute}>
-      <span class="ti">{@html status?.muted ? ico.vol0 : ico.vol2}</span><span>{status?.muted ? "Muto" : "Audio"}</span>
+      <span class="ti">{@html status?.muted ? ico.vol0 : ico.vol2}</span><span>{status?.muted ? t("audio.muted") : t("audio.sound")}</span>
     </button>
     <button
       class="tile"
@@ -298,13 +308,13 @@
         showWifi = false;
         if (showOut) loadOutputs();
       }}
-      title={currentOut ? `Uscita: ${currentOut.name}` : "Uscita audio"}
+      title={currentOut ? t("audio.output", { name: currentOut.name }) : t("audio.outputDefault")}
     >
       <span class="ti">{@html ico.speaker}</span>
-      <span class="tl">{currentOut ? split(currentOut.name)[0] : "Uscita audio"}</span>
+      <span class="tl">{currentOut ? split(currentOut.name)[0] : t("audio.outputDefault")}</span>
     </button>
     <button class="tile" onclick={() => api.shell("quick")}>
-      <span class="ti">{@html ico.sliders}</span><span>Altro</span>
+      <span class="ti">{@html ico.sliders}</span><span>{t("audio.more")}</span>
     </button>
   </div>
   {#if showOut}
@@ -317,16 +327,16 @@
           {#if o.default}<span class="check">{@html ico.check}</span>{/if}
         </button>
       {:else}
-        <p class="none">Nessun dispositivo di uscita attivo</p>
+        <p class="none">{t("audio.noOutputs")}</p>
       {/each}
-      <button class="more" onclick={() => api.launch("ms-settings:sound")}>Altre impostazioni audio</button>
+      <button class="more" onclick={() => api.launch("ms-settings:sound")}>{t("audio.moreSound")}</button>
     </div>
   {/if}
   {#if error}<p class="err">{error}</p>{/if}
 
   {#if status}
     <div class="slider-row">
-      <button class="icon-btn vb" onclick={toggleMute} title={status.muted ? "Riattiva audio" : "Disattiva audio"}>
+      <button class="icon-btn vb" onclick={toggleMute} title={status.muted ? t("audio.unmute") : t("audio.mute")}>
         {@html volumeIcon(status.volume, status.muted)}
       </button>
       <input
@@ -344,10 +354,10 @@
 
     {#if apps.length}
       <div class="mixer">
-        <h6>Volume app</h6>
+        <h6>{t("audio.appVolume")}</h6>
         {#each apps.slice(0, 6) as a (a.pid)}
           <div class="mrow" class:idle={!a.active}>
-            <button class="mi" onclick={() => toggleAppMute(a)} title={a.muted ? `Riattiva ${a.name}` : `Silenzia ${a.name}`}>
+            <button class="mi" onclick={() => toggleAppMute(a)} title={a.muted ? t("audio.unmuteApp", { name: a.name }) : t("audio.muteApp", { name: a.name })}>
               {#if a.exe}
                 <AppIcon path={a.exe} name={a.name} size={18} />
               {:else}
@@ -377,12 +387,12 @@
       {#if status.battery}
         <span class="bat">
           <span class="bi">{@html batteryIcon(status.battery.percent, status.battery.charging)}</span>
-          {status.battery.percent}% {status.battery.charging ? "· in carica" : ""}
+          {status.battery.percent}% {status.battery.charging ? t("audio.charging") : ""}
         </span>
       {:else}
-        <span class="bat">{status.online ? "Connesso a Internet" : "Nessuna connessione"}</span>
+        <span class="bat">{status.online ? t("audio.online") : t("audio.offline")}</span>
       {/if}
-      <button class="icon-btn vb" title="Impostazioni" onclick={() => api.shell("settings")}>{@html ico.gear}</button>
+      <button class="icon-btn vb" title={t("audio.settings")} onclick={() => api.shell("settings")}>{@html ico.gear}</button>
     </footer>
   {/if}
 </div>
