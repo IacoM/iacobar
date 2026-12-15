@@ -68,7 +68,7 @@ export const en: Record<Key, string> = {
   "start.afternoon": "Good afternoon",
   "start.evening": "Good evening",
   "start.pinnedTitle": "Pinned to the bar",
-  "start.pinHint": "Right-click an app to pin it",
+  "start.pinHint": "Drag an app to the bar, or right-click it, to pin it",
   "start.allApps": "All apps",
   "start.pinToggle": "Pin / unpin",
   "start.windowsStart": "Windows Start",

@@ -31,7 +31,10 @@ language, or you pick one in the bar settings).
   bottom of the screen, and clicking it (or scrolling up on it) brings the bar
   back.
 - One bar per monitor, each showing the windows of its own screen (optional).
-- Pinned apps you can reorder by dragging or from the right-click menu.
+- Pinned apps you can reorder by dragging or from the right-click menu. Pin
+  an app by dragging it from Start onto the bar (a mark shows where it will
+  land), or with a right-click in Start.
+- Apps with two or more windows open show how many on their icon.
 - The focused app is drawn slightly bigger and raised; apps bounce while launching.
 - Apps that ask for attention (a new message, a finished download) glow orange.
 - Crowded dock: icons shrink first, then the dock scrolls; nothing ever overlaps.

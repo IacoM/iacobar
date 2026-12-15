@@ -180,6 +180,17 @@ export interface UpdateProgress {
   total: number | null;
 }
 
+/** An app being dragged from Start towards the bar (see `pin_drag`). */
+export interface PinDragEvent {
+  phase: "move" | "drop" | "cancel";
+  /** label of the bar under the pointer, null over no bar */
+  bar: string | null;
+  /** pointer position inside that bar, logical px */
+  x: number;
+  y: number;
+  app: Pinned | null;
+}
+
 export type ShellAction =
   | "start"
   | "search"
@@ -260,6 +271,8 @@ export const api = {
   radioStatus: () => invoke<Radios | null>("radio_status"),
   setRadio: (kind: "wifi" | "bluetooth", on: boolean) => invoke<void>("set_radio", { kind, on }),
   quit: () => invoke<void>("quit_app"),
+  /** Start dragging an app to the bar: the bar under the pointer follows it */
+  pinDrag: (phase: "move" | "drop" | "cancel", pin?: Pinned) => invoke<void>("pin_drag", { phase, pin }),
   /** the language setting resolved to "it" or "en" */
   uiLanguage: () => invoke<"it" | "en">("ui_language"),
   updateStatus: () => invoke<UpdateStatus>("update_status"),

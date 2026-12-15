@@ -287,6 +287,51 @@ fn preview_hold(on: bool) {
     preview::hold(on);
 }
 
+// ---------------------------------------------- drag an app from Start --
+
+#[derive(Serialize, Clone)]
+struct PinDrag {
+    /// "move" | "drop" | "cancel"
+    phase: String,
+    /// label of the bar under the pointer (None: over no bar)
+    bar: Option<String>,
+    /// pointer position inside that bar, logical px
+    x: f64,
+    y: f64,
+    /// the app being pinned (on "drop")
+    app: Option<serde_json::Value>,
+}
+
+/// Start drags an app towards the bar. The drag lives in the panel window,
+/// so the bar can't see it: we read the real pointer position and tell
+/// every bar which one is under it (and where), so it can show where the
+/// app will land and pin it on drop.
+#[tauri::command]
+fn pin_drag(app: AppHandle, phase: String, pin: Option<serde_json::Value>) {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+    let mut pt = POINT::default();
+    if unsafe { GetCursorPos(&mut pt) }.is_err() {
+        return;
+    }
+    let mut hit = PinDrag { phase, bar: None, x: 0.0, y: 0.0, app: pin };
+    for label in bars::labels() {
+        let Some(w) = app.get_webview_window(&label) else { continue };
+        let (Ok(pos), Ok(size), Ok(scale)) = (w.inner_position(), w.inner_size(), w.scale_factor()) else { continue };
+        let inside = pt.x >= pos.x
+            && pt.x < pos.x + size.width as i32
+            && pt.y >= pos.y
+            && pt.y < pos.y + size.height as i32;
+        if inside && w.is_visible().unwrap_or(false) {
+            hit.x = (pt.x - pos.x) as f64 / scale;
+            hit.y = (pt.y - pos.y) as f64 / scale;
+            hit.bar = Some(label);
+            break;
+        }
+    }
+    let _ = app.emit("pin-drag", hit);
+}
+
 // ------------------------------------------------------------------- bars --
 
 #[tauri::command]
@@ -712,6 +757,7 @@ pub fn run() {
             tray_click,
             update_status,
             ui_language,
+            pin_drag,
             check_update,
             install_update,
         ])

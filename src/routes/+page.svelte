@@ -3,7 +3,7 @@
   import { flip } from "svelte/animate";
   import { fly, scale } from "svelte/transition";
   import { backOut, cubicOut } from "svelte/easing";
-  import { api, isTauri, listen, type Desktops, type TrayItem, type BarInfo, type MediaInfo, type Settings, type Shape, type SystemStatus, type WinInfo } from "$lib/api";
+  import { api, isTauri, listen, type Desktops, type TrayItem, type BarInfo, type MediaInfo, type Settings, type Shape, type SystemStatus, type WinInfo, type PinDragEvent, type Pinned } from "$lib/api";
   import { buildGroups, type Group } from "$lib/groups";
   import { batteryIcon, ico, logoGlyph, volumeIcon } from "$lib/icons";
   import AppIcon from "$lib/components/AppIcon.svelte";
@@ -86,6 +86,7 @@
     api.trayIcons().then((t) => (trayCount = t.length));
     un.push(listen<TrayItem[]>("tray-changed", (t) => (trayCount = t.length)));
     if (isTauri) un.push(followFileDrags());
+    un.push(listen<PinDragEvent>("pin-drag", onPinDrag));
     un.push(listen("flyout-hidden", () => {
       flyoutShown = false;
       scheduleAutoHide();
@@ -472,6 +473,52 @@
     });
   }
 
+  // ------------------------------------------------- apps dragged from Start --
+  // Start (another window) drags an app here; Rust tells us where the
+  // pointer is (see `pin_drag`). A mark shows where it will land among the
+  // pinned apps; dropping pins it there, or moves it if already pinned.
+
+  let pinOver = $state<number | null>(null);
+  const myLabel = isTauri ? getCurrentWebview().label : "";
+  const pinnedCount = $derived(groups.filter((g) => g.pinned).length);
+
+  /** Insertion index among the pinned apps at (x, y), null if not on the dock. */
+  function pinIndexAt(x: number, y: number): number | null {
+    if (!dockEl || collapsed) return null;
+    const r = dockEl.getBoundingClientRect();
+    if (x < r.left - 24 || x > r.right + 24 || y < r.top - 40) return null;
+    const apps = [...dockEl.querySelectorAll<HTMLElement>(".app")].slice(0, pinnedCount);
+    return apps.filter((el) => {
+      const b = el.getBoundingClientRect();
+      return x > b.left + b.width / 2;
+    }).length;
+  }
+
+  async function pinAt(app: Pinned, at: number) {
+    if (!settings) return;
+    const s = $state.snapshot(settings);
+    const id = app.appId.toLowerCase();
+    const was = s.pinned.findIndex((p) => p.appId.toLowerCase() === id);
+    if (was >= 0) {
+      const [old] = s.pinned.splice(was, 1);
+      s.pinned.splice(was < at ? at - 1 : at, 0, old);
+    } else {
+      s.pinned.splice(at, 0, app);
+    }
+    settings = s; // flip animates the icons right away
+    await api.saveSettings(s);
+  }
+
+  function onPinDrag(p: PinDragEvent) {
+    const at = p.phase !== "cancel" && p.bar === myLabel ? pinIndexAt(p.x, p.y) : null;
+    if (p.phase === "drop") {
+      pinOver = null;
+      if (at !== null && p.app) pinAt(p.app, at);
+    } else {
+      pinOver = at;
+    }
+  }
+
   // ------------------------------------------------------------- actions --
 
   function centerOf(e: Event): number {
@@ -766,12 +813,17 @@
               name={g.name}
               size={dense ? (isActive(g) ? ICON_ACTIVE_DENSE : ICON_DENSE) : isActive(g) ? ICON_ACTIVE : ICON}
             />
+            {#if g.windows.length > 1}
+              <span class="count" transition:scale={{ duration: 180, start: 0.4 }}>{g.windows.length > 9 ? "9+" : g.windows.length}</span>
+            {/if}
           </span>
           {#if settings?.showLabels && g.windows.length}
             <span class="label">{g.windows.find((w) => w.hwnd === active)?.title ?? g.windows[0].title}</span>
           {/if}
           <span class="ind" class:multi={g.windows.length > 1}></span>
           {#if ripple === g.appId}<span class="ripple"></span>{/if}
+          {#if pinOver === i && i < pinnedCount}<span class="pin-mark"></span>{/if}
+          {#if pinOver === pinnedCount && i === pinnedCount - 1}<span class="pin-mark after"></span>{/if}
         </button>
       {/each}
     </section>
@@ -1253,6 +1305,7 @@
     box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.6);
   }
   .lift {
+    position: relative;
     display: block;
     transform-origin: 50% 100%;
     transition: transform 0.18s var(--ease);
@@ -1343,6 +1396,61 @@
     100% {
       transform: translateY(0);
     }
+  }
+  /* where an app dragged from Start will land */
+  .pin-mark {
+    position: absolute;
+    left: -3px;
+    top: 18%;
+    bottom: 18%;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    pointer-events: none;
+    animation: pin-mark 0.9s ease-in-out infinite alternate;
+  }
+  .pin-mark.after {
+    left: auto;
+    right: -3px;
+  }
+  @keyframes pin-mark {
+    from {
+      opacity: 0.55;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  /* how many windows the app has open (2 or more) */
+  .count {
+    position: absolute;
+    top: -3px;
+    right: -5px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 8px;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg);
+    background: var(--bar-bg-solid);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--fg) 22%, transparent),
+      0 1px 3px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+  .app.active .count {
+    color: #0b0b12;
+    background: var(--accent);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+  .app.attention .count {
+    color: #0b0b12;
+    background: var(--warn);
   }
   .label {
     max-width: 140px;

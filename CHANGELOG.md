@@ -28,6 +28,11 @@ gets the version number and the date.
   or crashes without cleaning up, immediately gives back the Windows taskbar,
   the reserved screen space and the notification-area icons.
 - Issue forms on GitHub for bug reports and feature requests.
+- **Window count on icons:** an app with two or more windows open shows how
+  many (up to "9+") in the corner of its icon.
+- **Drag from Start to pin:** drag an app from Start onto the bar to pin it;
+  a mark shows where it will land among the pinned apps. Dragging an app that
+  is already pinned moves it there.
 
 ### Fixed
 - After a forced close and a restart of the bar, quitting it left Windows'

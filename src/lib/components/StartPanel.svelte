@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { api, type AppEntry, type Settings } from "$lib/api";
+  import { api, type AppEntry, type Pinned, type Settings } from "$lib/api";
   import { ico } from "$lib/icons";
   import AppIcon from "./AppIcon.svelte";
   import { initUpdate, update } from "$lib/update.svelte";
@@ -124,6 +124,61 @@
     await api.saveSettings(s);
   }
 
+  // ---- drag an app to the bar to pin it ------------------------------------
+  // The drag starts here but ends on the bar (another window): Rust follows
+  // the real pointer and tells the bar under it (see `pin_drag`).
+
+  let pinDrag = $state<{ app: AppEntry; x0: number; y0: number; active: boolean; pin: Promise<Pinned> | null } | null>(null);
+  let dragged = false; // the click that ends a drag must not open the app
+  let moveQueued = false;
+
+  async function pinOf(a: AppEntry): Promise<Pinned> {
+    const exe = a.target.toLowerCase().endsWith(".lnk") ? await api.resolveShortcut(a.target) : null;
+    return { name: a.name, target: a.target, appId: (exe ?? a.target).toLowerCase() };
+  }
+
+  function dragDown(e: PointerEvent, a: AppEntry) {
+    if (e.button !== 0) return;
+    pinDrag = { app: a, x0: e.clientX, y0: e.clientY, active: false, pin: null };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }
+
+  function dragMove(e: PointerEvent) {
+    const d = pinDrag;
+    if (!d) return;
+    if (!d.active) {
+      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 8) return;
+      d.active = true;
+      d.pin = pinOf(d.app);
+    }
+    // the pointer may be over the bar now: at most one update per frame
+    if (moveQueued) return;
+    moveQueued = true;
+    requestAnimationFrame(() => {
+      moveQueued = false;
+      if (pinDrag?.active) api.pinDrag("move");
+    });
+  }
+
+  async function dragUp() {
+    const d = pinDrag;
+    pinDrag = null;
+    if (!d?.active || !d.pin) return;
+    dragged = true;
+    setTimeout(() => (dragged = false), 0);
+    api.pinDrag("drop", await d.pin);
+  }
+
+  function dragCancel() {
+    if (pinDrag?.active) api.pinDrag("cancel");
+    pinDrag = null;
+  }
+
+  /** onclick of an app row: open it, unless that click ended a drag */
+  function clickApp(a: AppEntry) {
+    if (!dragged) open(a);
+  }
+
   // ---- power --------------------------------------------------------------
 
   const power = [
@@ -165,7 +220,18 @@
       <ul class="results">
         {#each results as a, i (a.target)}
           <li>
-            <button class="row" class:sel={sel === i} onmouseenter={() => (sel = i)} onclick={() => open(a)} oncontextmenu={(e) => togglePin(a, e)}>
+            <button
+              class="row"
+              class:sel={sel === i}
+              class:dragging={pinDrag?.active && pinDrag.app === a}
+              onmouseenter={() => (sel = i)}
+              onclick={() => clickApp(a)}
+              oncontextmenu={(e) => togglePin(a, e)}
+              onpointerdown={(e) => dragDown(e, a)}
+              onpointermove={dragMove}
+              onpointerup={dragUp}
+              onpointercancel={dragCancel}
+            >
               <AppIcon path={a.iconPath} name={a.name} size={28} />
               <span class="grow">{a.name}</span>
               <span class="hint">{pinnedIds.has(a.target.toLowerCase()) ? t("start.pinned") : t("start.app")}</span>
@@ -208,7 +274,16 @@
       <ul class="all">
         {#each apps as a (a.target)}
           <li>
-            <button class="row compact" onclick={() => open(a)} oncontextmenu={(e) => togglePin(a, e)}>
+            <button
+              class="row compact"
+              class:dragging={pinDrag?.active && pinDrag.app === a}
+              onclick={() => clickApp(a)}
+              oncontextmenu={(e) => togglePin(a, e)}
+              onpointerdown={(e) => dragDown(e, a)}
+              onpointermove={dragMove}
+              onpointerup={dragUp}
+              onpointercancel={dragCancel}
+            >
               <AppIcon path={a.iconPath} name={a.name} size={22} />
               <span class="grow">{a.name}</span>
               <span class="pin" class:on={pinnedIds.has(a.target.toLowerCase())} title={t("start.pinToggle")}>
@@ -346,6 +421,11 @@
     list-style: none;
     margin: 0;
     padding: 0;
+  }
+  /* the app being dragged to the bar */
+  .row.dragging {
+    opacity: 0.45;
+    cursor: grabbing;
   }
   .row {
     width: 100%;

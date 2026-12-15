@@ -67,7 +67,7 @@ export const it = {
   "start.afternoon": "Buon pomeriggio",
   "start.evening": "Buonasera",
   "start.pinnedTitle": "Fissate sulla barra",
-  "start.pinHint": "Clic destro su un'app per fissarla",
+  "start.pinHint": "Trascina un'app sulla barra, o clic destro, per fissarla",
   "start.allApps": "Tutte le app",
   "start.pinToggle": "Fissa / sblocca",
   "start.windowsStart": "Start di Windows",
