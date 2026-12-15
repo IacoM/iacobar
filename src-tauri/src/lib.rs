@@ -4,6 +4,7 @@ mod autostart;
 mod backup;
 mod bars;
 mod config;
+mod guard;
 mod i18n;
 mod icons;
 mod jumplist;
@@ -635,6 +636,16 @@ fn quit_app(app: AppHandle) {
     app.exit(0);
 }
 
+/// `--guard-launch <pid>` (see guard.rs).
+pub fn guard_launch(pid: u32) {
+    guard::launch(pid);
+}
+
+/// `--guard <pid>` (see guard.rs).
+pub fn guard_run(pid: u32) {
+    guard::run(pid);
+}
+
 /// Standalone recovery: native taskbar visible, no autostart.
 pub fn restore_windows() {
     tray::stop(); // ask apps to re-add their tray icons to Explorer
@@ -707,6 +718,7 @@ pub fn run() {
         .setup(|app| {
             // Hide the native taskbar(s), then one floating bar per monitor.
             taskbar::hide();
+            guard::start(); // gives the taskbar back if we get killed
             let cfg = config::load(app.handle());
             autostart::apply(cfg.autostart);
             bars::apply_mode(app.handle(), !cfg.floating); // no bars yet: sets the mode

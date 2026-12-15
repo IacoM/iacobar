@@ -96,9 +96,18 @@ the autostart entry.
 ### Getting the Windows taskbar back
 
 - Normal quit (Start → bar settings → *Quit and restore the Windows taskbar*),
-  `Ctrl+C` during development or a crash: the native taskbar is restored.
-- If the process was killed (e.g. from Task Manager), run
-  `iacobar.exe --restore` or `powershell -File restore-taskbar.ps1`.
+  sign-out, shutdown, `Ctrl+C` during development or a crash: the native
+  taskbar is restored.
+- If the bar is killed (e.g. *End task* in Task Manager), a small guard
+  process that starts with it notices and restores the Windows taskbar, the
+  screen space and the notification-area icons within a moment. It shows up in
+  Task Manager as a second `iacobar.exe` under *Background processes*: it has
+  no window and only waits.
+- Your own *Automatically hide the taskbar* setting is remembered in
+  `%LOCALAPPDATA%\app.iacobar\taskbar-state.json` while the bar runs, so it is
+  put back correctly even after a forced close or a restart of the PC.
+- As a last resort, run `iacobar.exe --restore` (in `%LOCALAPPDATA%\Iacobar`)
+  or `powershell -File restore-taskbar.ps1`.
 
 ## Privacy
 
@@ -224,7 +233,8 @@ gh auth login
 ```
 src-tauri/src/
   lib.rs           commands, panels (flyouts), previews, watchdog
-  taskbar.rs       hides / restores the native taskbar
+  taskbar.rs       hides / restores the native taskbar, remembers its state
+  guard.rs         guard process: restores the taskbar if the bar is killed
   bars.rs          one bar per monitor, reserved screen space, click regions
   wins.rs          open windows (WinEvent hooks), attention (shell hook)
   tray.rs          notification-area icons
@@ -262,6 +272,13 @@ scripts/release.ps1              build and publish a release
 Iacobar uses a few undocumented Windows interfaces (the same ones used by the
 Sound control panel and by other taskbar tools) to switch the default audio
 device and to blur windows. A future Windows update may change them.
+
+## Reporting a problem
+
+Open an [issue](https://github.com/IacoM/iacobar/issues/new/choose): the *Bug
+report* form asks for what is needed (Iacobar and Windows versions, layout,
+the crash report in `%TEMP%\iacobar-crash.txt`). Ideas go in *Feature
+request*. Both forms are in `.github/ISSUE_TEMPLATE`.
 
 ## Changelog
 

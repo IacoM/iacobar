@@ -8,5 +8,16 @@ fn main() {
         iacobar_lib::restore_windows();
         return;
     }
+    // the guard process (see guard.rs): `--guard-launch <pid>`, `--guard <pid>`
+    let args: Vec<String> = std::env::args().collect();
+    if let [_, mode, pid] = args.as_slice() {
+        if let Ok(pid) = pid.parse::<u32>() {
+            match mode.as_str() {
+                "--guard-launch" => return iacobar_lib::guard_launch(pid),
+                "--guard" => return iacobar_lib::guard_run(pid),
+                _ => {}
+            }
+        }
+    }
     iacobar_lib::run()
 }

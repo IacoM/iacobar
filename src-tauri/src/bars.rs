@@ -140,6 +140,9 @@ fn appbar_set(hwnd: isize, rc: RECT, registered: bool) {
         abd.rc = rc;
         SHAppBarMessage(ABM_SETPOS, &mut abd);
     });
+    if !registered {
+        crate::taskbar::note_appbar(hwnd, true); // the guard gives it back if we're killed
+    }
 }
 
 fn appbar_remove(hwnd: isize) {
@@ -147,6 +150,7 @@ fn appbar_remove(hwnd: isize) {
     crate::tray::step_aside(|| unsafe {
         SHAppBarMessage(ABM_REMOVE, &mut abd);
     });
+    crate::taskbar::note_appbar(hwnd, false);
 }
 
 /// Gives back every reserved strip (on exit).

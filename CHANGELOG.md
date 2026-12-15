@@ -20,9 +20,19 @@ gets the version number and the date.
   Store package, updates come from the Store and *Start with Windows* uses the
   package's startup task. `scripts\release.ps1` also builds the MSIX and, with
   `-Publish`, creates the GitHub release and submits the MSIX to the Store.
-- The Windows taskbar comes back when Windows ends the session or closes the
-  app (sign-out, shutdown, Store uninstall).
+- The Windows taskbar comes back when Windows ends the session (sign-out,
+  shutdown).
 - Screenshots in the README.
+- **The Windows taskbar no longer stays hidden after a forced close.** A small
+  guard process starts with the bar and, if the bar is killed (Task Manager)
+  or crashes without cleaning up, immediately gives back the Windows taskbar,
+  the reserved screen space and the notification-area icons.
+- Issue forms on GitHub for bug reports and feature requests.
+
+### Fixed
+- After a forced close and a restart of the bar, quitting it left Windows'
+  *Automatically hide the taskbar* turned on. The user's own setting is now
+  saved while the bar runs and always put back, also by `--restore`.
 
 ### Changed
 - Floating bar: when it is tucked away, a slim coloured line at the bottom of

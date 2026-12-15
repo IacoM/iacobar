@@ -1,0 +1,90 @@
+name: Bug report
+description: Something in Iacobar doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! If the Windows taskbar is missing, you can get it
+        back with `iacobar.exe --restore` (in `%LOCALAPPDATA%\Iacobar`).
+        You can write in English or Italian.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What went wrong, and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: If you know them. Even "it happens every morning after sign-in" helps.
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. ...
+
+  - type: input
+    id: version
+    attributes:
+      label: Iacobar version
+      description: Start → bar settings → Updates.
+      placeholder: "0.2.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: source
+    attributes:
+      label: Installed from
+      options:
+        - GitHub (installer)
+        - Microsoft Store
+        - Built from source
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Press Win+R, type `winver` and copy the line with the version and build.
+      placeholder: "Windows 11 24H2 (build 26100.2605)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: layout
+    attributes:
+      label: Bar layout
+      options:
+        - Fixed
+        - Floating
+        - Floating, hide automatically
+    validations:
+      required: true
+
+  - type: input
+    id: monitors
+    attributes:
+      label: Monitors
+      description: How many, and their scaling if it's not 100%.
+      placeholder: "2 monitors, laptop at 150%"
+
+  - type: textarea
+    id: crash
+    attributes:
+      label: Crash report
+      description: |
+        If the bar crashed, paste the content of `%TEMP%\iacobar-crash.txt`
+        (Win+R, paste `%TEMP%\iacobar-crash.txt`, Enter).
+      render: text
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag images here if they help. Hide anything personal first.

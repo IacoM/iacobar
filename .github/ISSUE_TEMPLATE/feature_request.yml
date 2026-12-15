@@ -1,0 +1,27 @@
+name: Feature request
+description: An idea to make Iacobar better
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or Italian.
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What you would like Iacobar to do.
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it would help
+      description: What you do today, and what gets in the way.
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Examples or sketches
+      description: Screenshots of other apps or a quick drawing, if you have them.
